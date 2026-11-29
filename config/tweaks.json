@@ -1,0 +1,59 @@
+{
+  "tweaks": [
+    {
+      "id": "disable-telemetry",
+      "category": "Privacy",
+      "risk": "Safe",
+      "description": "Disable Windows Telemetry (AllowTelemetry = 0)",
+      "hive": "HKLM",
+      "subkey": "SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection",
+      "name": "AllowTelemetry",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "id": "disable-advertising-id",
+      "category": "Privacy",
+      "risk": "Safe",
+      "description": "Disable Advertising ID",
+      "hive": "HKCU",
+      "subkey": "Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo",
+      "name": "Enabled",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "id": "disable-bing-search",
+      "category": "Search",
+      "risk": "Moderate",
+      "description": "Disable Bing Search in Start Menu",
+      "hive": "HKCU",
+      "subkey": "Software\\Policies\\Microsoft\\Windows\\Explorer",
+      "name": "DisableSearchBoxSuggestions",
+      "type": "DWord",
+      "value": 1
+    },
+    {
+      "id": "disable-copilot",
+      "category": "AI",
+      "risk": "Moderate",
+      "description": "Disable Windows Copilot",
+      "hive": "HKCU",
+      "subkey": "Software\\Policies\\Microsoft\\Windows\\WindowsCopilot",
+      "name": "TurnOffWindowsCopilot",
+      "type": "DWord",
+      "value": 1
+    },
+    {
+      "id": "disable-widgets",
+      "category": "UI",
+      "risk": "Aggressive",
+      "description": "Disable News and Interests / Widgets",
+      "hive": "HKLM",
+      "subkey": "SOFTWARE\\Policies\\Microsoft\\Dsh",
+      "name": "AllowNewsAndInterests",
+      "type": "DWord",
+      "value": 0
+    }
+  ]
+}

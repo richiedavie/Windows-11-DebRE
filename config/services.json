@@ -1,0 +1,32 @@
+{
+  "services": [
+    {
+      "name": "DiagTrack",
+      "displayName": "Connected User Experiences and Telemetry",
+      "risk": "Safe",
+      "targetStartType": "Disabled",
+      "offlineStartValue": 4
+    },
+    {
+      "name": "dmwappushservice",
+      "displayName": "Device Management Wireless Application Protocol (WAP) Push message Routing Service",
+      "risk": "Safe",
+      "targetStartType": "Disabled",
+      "offlineStartValue": 4
+    },
+    {
+      "name": "MapsBroker",
+      "displayName": "Downloaded Maps Manager",
+      "risk": "Moderate",
+      "targetStartType": "Disabled",
+      "offlineStartValue": 4
+    },
+    {
+      "name": "RetailDemo",
+      "displayName": "Retail Demo Service",
+      "risk": "Aggressive",
+      "targetStartType": "Disabled",
+      "offlineStartValue": 4
+    }
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "apps": [
+    {
+      "name": "Microsoft.BingNews",
+      "category": "Bloatware",
+      "risk": "Safe",
+      "description": "MSN News"
+    },
+    {
+      "name": "Microsoft.BingWeather",
+      "category": "Bloatware",
+      "risk": "Safe",
+      "description": "MSN Weather"
+    },
+    {
+      "name": "Microsoft.GamingApp",
+      "category": "Xbox",
+      "risk": "Moderate",
+      "description": "Xbox App"
+    },
+    {
+      "name": "Microsoft.GetHelp",
+      "category": "Support",
+      "risk": "Moderate",
+      "description": "Microsoft Get Help"
+    },
+    {
+      "name": "Microsoft.Getstarted",
+      "category": "Onboarding",
+      "risk": "Safe",
+      "description": "Microsoft Tips"
+    },
+    {
+      "name": "Microsoft.MicrosoftOfficeHub",
+      "category": "Productivity",
+      "risk": "Safe",
+      "description": "Office Hub"
+    },
+    {
+      "name": "Microsoft.MicrosoftSolitaireCollection",
+      "category": "Games",
+      "risk": "Safe",
+      "description": "Microsoft Solitaire Collection"
+    },
+    {
+      "name": "Microsoft.People",
+      "category": "Communication",
+      "risk": "Safe",
+      "description": "Microsoft People"
+    },
+    {
+      "name": "Microsoft.PowerAutomateDesktop",
+      "category": "Productivity",
+      "risk": "Moderate",
+      "description": "Power Automate Desktop"
+    },
+    {
+      "name": "Microsoft.Todos",
+      "category": "Productivity",
+      "risk": "Moderate",
+      "description": "Microsoft To Do"
+    },
+    {
+      "name": "Microsoft.WindowsFeedbackHub",
+      "category": "Telemetry",
+      "risk": "Safe",
+      "description": "Feedback Hub"
+    },
+    {
+      "name": "Microsoft.Xbox.TCUI",
+      "category": "Xbox",
+      "risk": "Aggressive",
+      "description": "Xbox TCUI"
+    },
+    {
+      "name": "Microsoft.XboxGamingOverlay",
+      "category": "Xbox",
+      "risk": "Moderate",
+      "description": "Xbox Game Bar"
+    },
+    {
+      "name": "Microsoft.YourPhone",
+      "category": "Integration",
+      "risk": "Moderate",
+      "description": "Phone Link"
+    },
+    {
+      "name": "Microsoft.ZuneMusic",
+      "category": "Media",
+      "risk": "Safe",
+      "description": "Windows Media Player / Groove Music"
+    },
+    {
+      "name": "Microsoft.ZuneVideo",
+      "category": "Media",
+      "risk": "Safe",
+      "description": "Movies & TV"
+    },
+    {
+      "name": "Clipchamp.Clipchamp",
+      "category": "Media",
+      "risk": "Safe",
+      "description": "Clipchamp Video Editor"
+    }
+  ]
+}
