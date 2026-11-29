@@ -335,7 +335,8 @@ function Show-DebloatGui {
 
     $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
     $osVer = [System.Environment]::OSVersion.Version.Build
-    $ctrl['OsInfoBadge'].Text = "Win11 Build $osVer | $(if ($isAdmin) { 'Administrator' } else { 'Standard User (Run as Admin!)' })"
+    $winTag = if ($osVer -ge 26200) { "Win11 25H2 (Build $osVer)" } else { "Win11 Build $osVer" }
+    $ctrl['OsInfoBadge'].Text = "$winTag | $(if ($isAdmin) { 'Administrator' } else { 'Standard User (Run as Admin!)' })"
 
     $syncState = [hashtable]::Synchronized(@{
         LogQueue        = [System.Collections.Queue]::Synchronized((New-Object System.Collections.Queue))

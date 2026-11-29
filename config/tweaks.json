@@ -241,6 +241,149 @@
       "name": "Install{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}",
       "type": "DWord",
       "value": 0
+    },
+    {
+      "id": "perf-disable-transparency",
+      "category": "Performance",
+      "risk": "Safe",
+      "description": "Disable Transparency / Acrylic / Mica Effects (Reduces DWM GPU Usage)",
+      "hive": "HKCU",
+      "subkey": "Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+      "name": "EnableTransparency",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "id": "perf-disable-logon-acrylic",
+      "category": "Performance",
+      "risk": "Safe",
+      "description": "Disable Acrylic Blur on Lock/Logon Screen",
+      "hive": "HKLM",
+      "subkey": "SOFTWARE\\Policies\\Microsoft\\Windows\\System",
+      "name": "DisableAcrylicBackgroundOnLogon",
+      "type": "DWord",
+      "value": 1
+    },
+    {
+      "id": "perf-disable-taskbar-animations",
+      "category": "Performance",
+      "risk": "Safe",
+      "description": "Disable Taskbar Animations",
+      "hive": "HKCU",
+      "subkey": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+      "name": "TaskbarAnimations",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "id": "perf-disable-window-animations",
+      "category": "Performance",
+      "risk": "Safe",
+      "description": "Disable Window Minimize/Maximize Animations",
+      "hive": "HKCU",
+      "subkey": "Control Panel\\Desktop\\WindowMetrics",
+      "name": "MinAnimate",
+      "type": "String",
+      "value": "0"
+    },
+    {
+      "id": "perf-zero-menu-delay",
+      "category": "Performance",
+      "risk": "Safe",
+      "description": "Remove Context Menu & Start Popup Delay (MenuShowDelay = 0)",
+      "hive": "HKCU",
+      "subkey": "Control Panel\\Desktop",
+      "name": "MenuShowDelay",
+      "type": "String",
+      "value": "0"
+    },
+    {
+      "id": "perf-disable-aero-peek",
+      "category": "Performance",
+      "risk": "Moderate",
+      "description": "Disable DWM Aero Peek Previews",
+      "hive": "HKCU",
+      "subkey": "Software\\Microsoft\\Windows\\DWM",
+      "name": "EnableAeroPeek",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "id": "perf-disable-aero-shake",
+      "category": "Performance",
+      "risk": "Moderate",
+      "description": "Disable Aero Shake Window Minimize",
+      "hive": "HKCU",
+      "subkey": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+      "name": "DisallowShaking",
+      "type": "DWord",
+      "value": 1
+    },
+    {
+      "id": "perf-hide-taskview-button",
+      "category": "Performance",
+      "risk": "Moderate",
+      "description": "Hide Taskbar Task View Button",
+      "hive": "HKCU",
+      "subkey": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+      "name": "ShowTaskViewButton",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "id": "perf-visualfx-best-performance",
+      "category": "Performance",
+      "risk": "Aggressive",
+      "description": "Set Visual Effects to Adjust for Best Performance (VisualFXSetting = 2)",
+      "hive": "HKCU",
+      "subkey": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\VisualEffects",
+      "name": "VisualFXSetting",
+      "type": "DWord",
+      "value": 2
+    },
+    {
+      "id": "perf-disable-drag-full-windows",
+      "category": "Performance",
+      "risk": "Aggressive",
+      "description": "Show Window Outline Instead of Full Contents While Dragging",
+      "hive": "HKCU",
+      "subkey": "Control Panel\\Desktop",
+      "name": "DragFullWindows",
+      "type": "String",
+      "value": "0"
+    },
+    {
+      "id": "perf-disable-listview-shadow",
+      "category": "Performance",
+      "risk": "Aggressive",
+      "description": "Disable Desktop Icon Drop Shadows",
+      "hive": "HKCU",
+      "subkey": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+      "name": "ListviewShadow",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "id": "perf-disable-translucent-select",
+      "category": "Performance",
+      "risk": "Aggressive",
+      "description": "Disable Translucent Selection Rectangle",
+      "hive": "HKCU",
+      "subkey": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+      "name": "ListviewAlphaSelect",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "id": "perf-keep-font-smoothing",
+      "category": "Performance",
+      "risk": "Aggressive",
+      "description": "Keep ClearType Font Smoothing Enabled in Best Performance Mode",
+      "hive": "HKCU",
+      "subkey": "Control Panel\\Desktop",
+      "name": "FontSmoothing",
+      "type": "String",
+      "value": "2"
     }
   ]
 }
