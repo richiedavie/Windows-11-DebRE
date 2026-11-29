@@ -1,8 +1,8 @@
 BeforeAll {
     . (Join-Path $PSScriptRoot 'TestHelpers.ps1')
     $root = Split-Path -Path $PSScriptRoot -Parent
-    Import-Module (Join-Path $root 'modules/Logger.psm1') -Force
-    Import-Module (Join-Path $root 'modules/RegistryTweaker.psm1') -Force
+    Import-Module (Join-Path $root 'modules/Logger.psm1') -Force -DisableNameChecking
+    Import-Module (Join-Path $root 'modules/RegistryTweaker.psm1') -Force -DisableNameChecking
 }
 
 Describe 'RegistryTweaker' {
@@ -39,6 +39,36 @@ Describe 'RegistryTweaker' {
         Should -Invoke -ModuleName RegistryTweaker New-Item -Times 0
         Should -Invoke -ModuleName RegistryTweaker reg.exe -Times 0
         Test-Path -Path $tmpDir | Should -BeFalse
+    }
+
+    It 'supports (Default) unnamed registry value tweaks with empty string (Classic Context Menu)' {
+        Mock -ModuleName RegistryTweaker reg.exe {
+            $global:LASTEXITCODE = 0
+        }
+
+        $tweaks = @(
+            [PSCustomObject]@{
+                id     = 'perf-classic-context-menu'
+                risk   = 'Moderate'
+                hive   = 'HKCU'
+                subkey = 'Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32'
+                name   = '(Default)'
+                type   = 'String'
+                value  = ''
+            }
+        )
+
+        $tmpDir = Join-Path ([System.IO.Path]::GetTempPath()) "debloat-def-$(Get-Random)"
+        try {
+            Invoke-RegistryTweaks -Tweaks $tweaks -BackupDir $tmpDir -Mode 'Offline'
+
+            Should -Invoke -ModuleName RegistryTweaker reg.exe -Times 1 -Exactly -ParameterFilter {
+                $args -contains 'add' -and $args -contains '/ve'
+            }
+        }
+        finally {
+            Remove-Item -Path $tmpDir -Recurse -Force -ErrorAction SilentlyContinue
+        }
     }
 
     It 'performs surgical value-level rollback without clobbering sibling tweaks' {

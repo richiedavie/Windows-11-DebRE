@@ -36,7 +36,10 @@ function Read-ValidatedJson {
 
     foreach ($item in $items) {
         foreach ($field in $RequiredFields) {
-            if ($null -eq $item.$field -or ($item.$field -is [string] -and [string]::IsNullOrWhiteSpace($item.$field))) {
+            if ($null -eq $item.$field) {
+                throw "Missing required field '$field' in '$Path' entry."
+            }
+            if ($field -ne 'value' -and $item.$field -is [string] -and [string]::IsNullOrWhiteSpace($item.$field)) {
                 throw "Missing required field '$field' in '$Path' entry."
             }
         }

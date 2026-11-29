@@ -99,7 +99,12 @@ function Get-RegExeValueState {
             }
         }
 
-        $valOutput = & reg.exe query $RegExePath /v $ValueName 2>$null
+        if ($ValueName -eq '(Default)') {
+            $valOutput = & reg.exe query $RegExePath /ve 2>$null
+        }
+        else {
+            $valOutput = & reg.exe query $RegExePath /v $ValueName 2>$null
+        }
     }
     finally {
         $ErrorActionPreference = $prevEap
@@ -117,6 +122,9 @@ function Get-RegExeValueState {
         if ($line -match "^\s*$([regex]::Escape($ValueName))\s+(REG_\w+)\s+(.*)$") {
             $regType = $Matches[1]
             $rawVal = $Matches[2].Trim()
+            if ($ValueName -eq '(Default)' -and $rawVal -eq '(value not set)') {
+                break
+            }
             $parsedVal = if ($regType -eq 'REG_DWORD' -and $rawVal -match '^0x([0-9a-fA-F]+)$') {
                 [Convert]::ToInt32($Matches[1], 16)
             }
@@ -178,10 +186,17 @@ function Invoke-RegistryTweaks {
             if ($Mode -eq 'Offline') {
                 $state = Get-RegExeValueState -RegExePath $resolved.RegExePath -ValueName $tweak.name
                 if ($state.keyExisted) {
-                    & reg.exe export $resolved.RegExePath $regFile /y 2>$null | Out-Null
+                    $prevEap = $ErrorActionPreference
+                    $ErrorActionPreference = 'Continue'
+                    try { & reg.exe export $resolved.RegExePath $regFile /y 2>$null | Out-Null } finally { $ErrorActionPreference = $prevEap }
                 }
                 $regType = ConvertTo-RegExeType -Type $tweak.type
-                & reg.exe add $resolved.RegExePath /v $tweak.name /t $regType /d "$($tweak.value)" /f | Out-Null
+                if ($tweak.name -eq '(Default)') {
+                    & reg.exe add $resolved.RegExePath /ve /t $regType /d "$($tweak.value)" /f | Out-Null
+                }
+                else {
+                    & reg.exe add $resolved.RegExePath /v $tweak.name /t $regType /d "$($tweak.value)" /f | Out-Null
+                }
                 if ($LASTEXITCODE -ne 0) {
                     throw "Failed to set offline registry value '$($resolved.RegExePath)\$($tweak.name)'"
                 }
@@ -191,6 +206,7 @@ function Invoke-RegistryTweaks {
                 $valueExisted = $false
                 $originalType = $null
                 $originalValue = $null
+                $lookupName = if ($tweak.name -eq '(Default)') { '' } else { $tweak.name }
 
                 if ($keyExisted) {
                     & reg.exe export $resolved.RegExePath $regFile /y | Out-Null
@@ -198,10 +214,10 @@ function Invoke-RegistryTweaks {
                         throw "Failed to export registry backup for '$($tweak.id)' from '$($resolved.RegExePath)'"
                     }
                     $keyObj = Get-Item -Path $resolved.PsPath -ErrorAction SilentlyContinue
-                    if ($keyObj -and ($keyObj.GetValueNames() -contains $tweak.name)) {
+                    if ($keyObj -and ($keyObj.GetValueNames() -contains $lookupName)) {
                         $valueExisted = $true
-                        $originalValue = $keyObj.GetValue($tweak.name, $null, 'DoNotExpandEnvironmentNames')
-                        $originalType = $keyObj.GetValueKind($tweak.name).ToString()
+                        $originalValue = $keyObj.GetValue($lookupName, $null, 'DoNotExpandEnvironmentNames')
+                        $originalType = $keyObj.GetValueKind($lookupName).ToString()
                     }
                 }
                 else {
@@ -277,16 +293,33 @@ function Restore-RegistryTweak {
             if ($entry.mode -eq 'Offline') {
                 if ($entry.valueExisted) {
                     $regType = ConvertTo-RegExeType -Type $entry.originalType
-                    & reg.exe add $entry.resolvedKey /v $entry.valueName /t $regType /d "$($entry.originalValue)" /f | Out-Null
+                    if ($entry.valueName -eq '(Default)') {
+                        & reg.exe add $entry.resolvedKey /ve /t $regType /d "$($entry.originalValue)" /f | Out-Null
+                    }
+                    else {
+                        & reg.exe add $entry.resolvedKey /v $entry.valueName /t $regType /d "$($entry.originalValue)" /f | Out-Null
+                    }
                 }
                 else {
-                    & reg.exe delete $entry.resolvedKey /v $entry.valueName /f 2>$null | Out-Null
-                    if (-not $entry.keyExisted) {
-                        $remaining = & reg.exe query $entry.resolvedKey 2>$null
-                        $hasChildren = ($remaining | Where-Object { $_ -match 'REG_' -or $_ -match '^HK' -and $_ -ne $entry.resolvedKey }).Count -gt 0
-                        if (-not $hasChildren) {
-                            & reg.exe delete $entry.resolvedKey /f 2>$null | Out-Null
+                    $prevEap = $ErrorActionPreference
+                    $ErrorActionPreference = 'Continue'
+                    try {
+                        if ($entry.valueName -eq '(Default)') {
+                            & reg.exe delete $entry.resolvedKey /ve /f 2>$null | Out-Null
                         }
+                        else {
+                            & reg.exe delete $entry.resolvedKey /v $entry.valueName /f 2>$null | Out-Null
+                        }
+                        if (-not $entry.keyExisted) {
+                            $remaining = & reg.exe query $entry.resolvedKey 2>$null
+                            $hasChildren = ($remaining | Where-Object { $_ -match 'REG_' -or $_ -match '^HK' -and $_ -ne $entry.resolvedKey }).Count -gt 0
+                            if (-not $hasChildren) {
+                                & reg.exe delete $entry.resolvedKey /f 2>$null | Out-Null
+                            }
+                        }
+                    }
+                    finally {
+                        $ErrorActionPreference = $prevEap
                     }
                 }
             }

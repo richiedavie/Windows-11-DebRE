@@ -384,6 +384,237 @@
       "name": "FontSmoothing",
       "type": "String",
       "value": "2"
+    },
+    {
+      "id": "perf-disable-game-dvr-capture",
+      "category": "Performance",
+      "risk": "Safe",
+      "description": "Disable Xbox Game DVR Background Recording Buffer (GameDVR_Enabled = 0)",
+      "hive": "HKCU",
+      "subkey": "System\\GameConfigStore",
+      "name": "GameDVR_Enabled",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "id": "perf-disable-app-capture",
+      "category": "Performance",
+      "risk": "Safe",
+      "description": "Disable Background App Screen Capture (AppCaptureEnabled = 0)",
+      "hive": "HKCU",
+      "subkey": "Software\\Microsoft\\Windows\\CurrentVersion\\GameDVR",
+      "name": "AppCaptureEnabled",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "id": "perf-disable-game-dvr-policy",
+      "category": "Performance",
+      "risk": "Safe",
+      "description": "Disable Windows Game DVR via Group Policy (AllowGameDVR = 0)",
+      "hive": "HKLM",
+      "subkey": "SOFTWARE\\Policies\\Microsoft\\Windows\\GameDVR",
+      "name": "AllowGameDVR",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "id": "perf-multimedia-system-responsiveness",
+      "category": "Performance",
+      "risk": "Safe",
+      "description": "Reduce MMCSS Background CPU Reservation to 10% for Lower Latency (SystemResponsiveness = 10)",
+      "hive": "HKLM",
+      "subkey": "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile",
+      "name": "SystemResponsiveness",
+      "type": "DWord",
+      "value": 10
+    },
+    {
+      "id": "perf-disable-background-apps",
+      "category": "Performance",
+      "risk": "Safe",
+      "description": "Disable UWP / Store Background App Wakeups (GlobalUserDisabled = 1)",
+      "hive": "HKCU",
+      "subkey": "Software\\Microsoft\\Windows\\CurrentVersion\\BackgroundAccessApplications",
+      "name": "GlobalUserDisabled",
+      "type": "DWord",
+      "value": 1
+    },
+    {
+      "id": "perf-disable-background-apps-policy",
+      "category": "Performance",
+      "risk": "Safe",
+      "description": "Enforce Background UWP App Sleep Policy (LetAppsRunInBackground = 2)",
+      "hive": "HKLM",
+      "subkey": "SOFTWARE\\Policies\\Microsoft\\Windows\\AppPrivacy",
+      "name": "LetAppsRunInBackground",
+      "type": "DWord",
+      "value": 2
+    },
+    {
+      "id": "perf-disable-delivery-optimization-p2p",
+      "category": "Performance",
+      "risk": "Safe",
+      "description": "Disable Windows Update P2P Background Peer Uploads (DODownloadMode = 0)",
+      "hive": "HKLM",
+      "subkey": "SOFTWARE\\Policies\\Microsoft\\Windows\\DeliveryOptimization",
+      "name": "DODownloadMode",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "id": "perf-disable-startup-delay",
+      "category": "Performance",
+      "risk": "Safe",
+      "description": "Remove Explorer 10-Second Logon Startup Delay (StartupDelayInMSec = 0)",
+      "hive": "HKCU",
+      "subkey": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Serialize",
+      "name": "StartupDelayInMSec",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "id": "perf-explorer-launch-this-pc",
+      "category": "Performance",
+      "risk": "Safe",
+      "description": "Open File Explorer to This PC Instead of Cloud Home View (LaunchTo = 1)",
+      "hive": "HKCU",
+      "subkey": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+      "name": "LaunchTo",
+      "type": "DWord",
+      "value": 1
+    },
+    {
+      "id": "perf-disable-explorer-sync-ads",
+      "category": "Performance",
+      "risk": "Safe",
+      "description": "Disable OneDrive / Microsoft 365 Promotional Notifications in File Explorer",
+      "hive": "HKCU",
+      "subkey": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+      "name": "ShowSyncProviderNotifications",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "id": "perf-show-file-extensions",
+      "category": "Performance",
+      "risk": "Safe",
+      "description": "Always Show File Extensions in File Explorer (HideFileExt = 0)",
+      "hive": "HKCU",
+      "subkey": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+      "name": "HideFileExt",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "id": "perf-disable-search-highlights",
+      "category": "Performance",
+      "risk": "Safe",
+      "description": "Disable Web Search Highlights Graphics in Taskbar Search Box",
+      "hive": "HKLM",
+      "subkey": "SOFTWARE\\Policies\\Microsoft\\Windows\\Windows Search",
+      "name": "EnableDynamicContentInWSB",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "id": "perf-classic-context-menu",
+      "category": "Performance",
+      "risk": "Moderate",
+      "description": "Restore Instant Classic Win32 Right-Click Context Menu on Windows 11 25H2",
+      "hive": "HKCU",
+      "subkey": "Software\\Classes\\CLSID\\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\\InprocServer32",
+      "name": "(Default)",
+      "type": "String",
+      "value": ""
+    },
+    {
+      "id": "perf-disable-fso",
+      "category": "Performance",
+      "risk": "Moderate",
+      "description": "Disable Globally Forced Fullscreen Optimizations Overlay (GameDVR_FSEBehaviorMode = 2)",
+      "hive": "HKCU",
+      "subkey": "System\\GameConfigStore",
+      "name": "GameDVR_FSEBehaviorMode",
+      "type": "DWord",
+      "value": 2
+    },
+    {
+      "id": "perf-win32-priority-separation",
+      "category": "Performance",
+      "risk": "Moderate",
+      "description": "Optimize Foreground Window CPU Quantum Boost (Win32PrioritySeparation = 38)",
+      "hive": "HKLM",
+      "subkey": "SYSTEM\\CurrentControlSet\\Control\\PriorityControl",
+      "name": "Win32PrioritySeparation",
+      "type": "DWord",
+      "value": 38
+    },
+    {
+      "id": "perf-fast-shutdown-kill-app-timeout",
+      "category": "Performance",
+      "risk": "Moderate",
+      "description": "Reduce Application Shutdown Wait Timeout to 2000ms (WaitToKillAppTimeout)",
+      "hive": "HKCU",
+      "subkey": "Control Panel\\Desktop",
+      "name": "WaitToKillAppTimeout",
+      "type": "String",
+      "value": "2000"
+    },
+    {
+      "id": "perf-fast-shutdown-hung-app-timeout",
+      "category": "Performance",
+      "risk": "Moderate",
+      "description": "Reduce Unresponsive Window HungAppTimeout to 1000ms",
+      "hive": "HKCU",
+      "subkey": "Control Panel\\Desktop",
+      "name": "HungAppTimeout",
+      "type": "String",
+      "value": "1000"
+    },
+    {
+      "id": "perf-fast-shutdown-service-timeout",
+      "category": "Performance",
+      "risk": "Moderate",
+      "description": "Reduce Background Service Shutdown Wait Timeout to 2000ms (WaitToKillServiceTimeout)",
+      "hive": "HKLM",
+      "subkey": "SYSTEM\\CurrentControlSet\\Control",
+      "name": "WaitToKillServiceTimeout",
+      "type": "String",
+      "value": "2000"
+    },
+    {
+      "id": "perf-disable-fast-startup",
+      "category": "Performance",
+      "risk": "Moderate",
+      "description": "Disable Hybrid Fast Startup for Clean Kernel Boots (HiberbootEnabled = 0)",
+      "hive": "HKLM",
+      "subkey": "SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power",
+      "name": "HiberbootEnabled",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "id": "perf-disable-power-throttling",
+      "category": "Performance",
+      "risk": "Aggressive",
+      "description": "Disable Background CPU EcoQoS Power Throttling (PowerThrottlingOff = 1)",
+      "hive": "HKLM",
+      "subkey": "SYSTEM\\CurrentControlSet\\Control\\Power\\PowerThrottling",
+      "name": "PowerThrottlingOff",
+      "type": "DWord",
+      "value": 1
+    },
+    {
+      "id": "perf-disable-mouse-acceleration",
+      "category": "Performance",
+      "risk": "Aggressive",
+      "description": "Disable Enhance Pointer Precision Mouse Acceleration (MouseSpeed = 0)",
+      "hive": "HKCU",
+      "subkey": "Control Panel\\Mouse",
+      "name": "MouseSpeed",
+      "type": "String",
+      "value": "0"
     }
   ]
 }
