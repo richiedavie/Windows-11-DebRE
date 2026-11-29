@@ -167,61 +167,66 @@ function Invoke-RegistryTweaks {
             continue
         }
 
-        if ($Mode -eq 'Offline') {
-            $state = Get-RegExeValueState -RegExePath $resolved.RegExePath -ValueName $tweak.name
-            if ($state.keyExisted) {
-                & reg.exe export $resolved.RegExePath $regFile /y 2>$null | Out-Null
-            }
-            $regType = ConvertTo-RegExeType -Type $tweak.type
-            & reg.exe add $resolved.RegExePath /v $tweak.name /t $regType /d "$($tweak.value)" /f | Out-Null
-            if ($LASTEXITCODE -ne 0) {
-                throw "Failed to set offline registry value '$($resolved.RegExePath)\$($tweak.name)'"
-            }
-        }
-        else {
-            $keyExisted = Test-Path -Path $resolved.PsPath
-            $valueExisted = $false
-            $originalType = $null
-            $originalValue = $null
-
-            if ($keyExisted) {
-                & reg.exe export $resolved.RegExePath $regFile /y | Out-Null
-                if ($LASTEXITCODE -ne 0) {
-                    throw "Failed to export registry backup for '$($tweak.id)' from '$($resolved.RegExePath)'"
+        try {
+            if ($Mode -eq 'Offline') {
+                $state = Get-RegExeValueState -RegExePath $resolved.RegExePath -ValueName $tweak.name
+                if ($state.keyExisted) {
+                    & reg.exe export $resolved.RegExePath $regFile /y 2>$null | Out-Null
                 }
-                $keyObj = Get-Item -Path $resolved.PsPath -ErrorAction SilentlyContinue
-                if ($keyObj -and ($keyObj.GetValueNames() -contains $tweak.name)) {
-                    $valueExisted = $true
-                    $originalValue = $keyObj.GetValue($tweak.name, $null, 'DoNotExpandEnvironmentNames')
-                    $originalType = $keyObj.GetValueKind($tweak.name).ToString()
+                $regType = ConvertTo-RegExeType -Type $tweak.type
+                & reg.exe add $resolved.RegExePath /v $tweak.name /t $regType /d "$($tweak.value)" /f | Out-Null
+                if ($LASTEXITCODE -ne 0) {
+                    throw "Failed to set offline registry value '$($resolved.RegExePath)\$($tweak.name)'"
                 }
             }
             else {
-                New-Item -Path $resolved.PsPath -Force | Out-Null
+                $keyExisted = Test-Path -Path $resolved.PsPath
+                $valueExisted = $false
+                $originalType = $null
+                $originalValue = $null
+
+                if ($keyExisted) {
+                    & reg.exe export $resolved.RegExePath $regFile /y | Out-Null
+                    if ($LASTEXITCODE -ne 0) {
+                        throw "Failed to export registry backup for '$($tweak.id)' from '$($resolved.RegExePath)'"
+                    }
+                    $keyObj = Get-Item -Path $resolved.PsPath -ErrorAction SilentlyContinue
+                    if ($keyObj -and ($keyObj.GetValueNames() -contains $tweak.name)) {
+                        $valueExisted = $true
+                        $originalValue = $keyObj.GetValue($tweak.name, $null, 'DoNotExpandEnvironmentNames')
+                        $originalType = $keyObj.GetValueKind($tweak.name).ToString()
+                    }
+                }
+                else {
+                    New-Item -Path $resolved.PsPath -Force | Out-Null
+                }
+
+                Set-ItemProperty -Path $resolved.PsPath -Name $tweak.name -Value $tweak.value -Type $tweak.type -Force -ErrorAction Stop
+                $state = @{
+                    keyExisted    = $keyExisted
+                    valueExisted  = $valueExisted
+                    originalType  = $originalType
+                    originalValue = $originalValue
+                }
             }
 
-            Set-ItemProperty -Path $resolved.PsPath -Name $tweak.name -Value $tweak.value -Type $tweak.type -Force -ErrorAction Stop
-            $state = @{
-                keyExisted    = $keyExisted
-                valueExisted  = $valueExisted
-                originalType  = $originalType
-                originalValue = $originalValue
+            Write-Log -Level 'INFO' -Module 'RegistryTweaker' -Target $tweak.id -Message "Applied tweak '$($tweak.id)': $($resolved.RegExePath)\$($tweak.name) = $($tweak.value)"
+
+            $manifest += [PSCustomObject]@{
+                id            = $tweak.id
+                mode          = $Mode
+                resolvedKey   = $resolved.RegExePath
+                psPath        = $resolved.PsPath
+                valueName     = $tweak.name
+                keyExisted    = $state.keyExisted
+                valueExisted  = $state.valueExisted
+                originalType  = $state.originalType
+                originalValue = $state.originalValue
+                regFile       = if ($state.keyExisted) { $regFile } else { $null }
             }
         }
-
-        Write-DebloatLog -Level 'INFO' -Message "Applied tweak '$($tweak.id)': $($resolved.RegExePath)\$($tweak.name) = $($tweak.value)"
-
-        $manifest += [PSCustomObject]@{
-            id            = $tweak.id
-            mode          = $Mode
-            resolvedKey   = $resolved.RegExePath
-            psPath        = $resolved.PsPath
-            valueName     = $tweak.name
-            keyExisted    = $state.keyExisted
-            valueExisted  = $state.valueExisted
-            originalType  = $state.originalType
-            originalValue = $state.originalValue
-            regFile       = if ($state.keyExisted) { $regFile } else { $null }
+        catch {
+            Write-Log -Level 'ERROR' -Module 'RegistryTweaker' -Target $tweak.id -Message "Failed applying tweak '$($tweak.id)': $($_.Exception.Message)" -ErrorRecord $_
         }
     }
 
@@ -261,43 +266,48 @@ function Restore-RegistryTweak {
             continue
         }
 
-        if ($entry.mode -eq 'Offline') {
-            if ($entry.valueExisted) {
-                $regType = ConvertTo-RegExeType -Type $entry.originalType
-                & reg.exe add $entry.resolvedKey /v $entry.valueName /t $regType /d "$($entry.originalValue)" /f | Out-Null
-            }
-            else {
-                & reg.exe delete $entry.resolvedKey /v $entry.valueName /f 2>$null | Out-Null
-                if (-not $entry.keyExisted) {
-                    $remaining = & reg.exe query $entry.resolvedKey 2>$null
-                    $hasChildren = ($remaining | Where-Object { $_ -match 'REG_' -or $_ -match '^HK' -and $_ -ne $entry.resolvedKey }).Count -gt 0
-                    if (-not $hasChildren) {
-                        & reg.exe delete $entry.resolvedKey /f 2>$null | Out-Null
-                    }
+        try {
+            if ($entry.mode -eq 'Offline') {
+                if ($entry.valueExisted) {
+                    $regType = ConvertTo-RegExeType -Type $entry.originalType
+                    & reg.exe add $entry.resolvedKey /v $entry.valueName /t $regType /d "$($entry.originalValue)" /f | Out-Null
                 }
-            }
-        }
-        else {
-            if ($entry.valueExisted) {
-                if (-not (Test-Path -Path $entry.psPath)) {
-                    New-Item -Path $entry.psPath -Force | Out-Null
-                }
-                Set-ItemProperty -Path $entry.psPath -Name $entry.valueName -Value $entry.originalValue -Type $entry.originalType -Force -ErrorAction Stop
-            }
-            else {
-                if (Test-Path -Path $entry.psPath) {
-                    Remove-ItemProperty -Path $entry.psPath -Name $entry.valueName -Force -ErrorAction SilentlyContinue
+                else {
+                    & reg.exe delete $entry.resolvedKey /v $entry.valueName /f 2>$null | Out-Null
                     if (-not $entry.keyExisted) {
-                        $keyObj = Get-Item -Path $entry.psPath -ErrorAction SilentlyContinue
-                        if ($keyObj -and $keyObj.ValueCount -eq 0 -and $keyObj.SubKeyCount -eq 0) {
-                            Remove-Item -Path $entry.psPath -Force -ErrorAction SilentlyContinue
+                        $remaining = & reg.exe query $entry.resolvedKey 2>$null
+                        $hasChildren = ($remaining | Where-Object { $_ -match 'REG_' -or $_ -match '^HK' -and $_ -ne $entry.resolvedKey }).Count -gt 0
+                        if (-not $hasChildren) {
+                            & reg.exe delete $entry.resolvedKey /f 2>$null | Out-Null
                         }
                     }
                 }
             }
-        }
+            else {
+                if ($entry.valueExisted) {
+                    if (-not (Test-Path -Path $entry.psPath)) {
+                        New-Item -Path $entry.psPath -Force | Out-Null
+                    }
+                    Set-ItemProperty -Path $entry.psPath -Name $entry.valueName -Value $entry.originalValue -Type $entry.originalType -Force -ErrorAction Stop
+                }
+                else {
+                    if (Test-Path -Path $entry.psPath) {
+                        Remove-ItemProperty -Path $entry.psPath -Name $entry.valueName -Force -ErrorAction SilentlyContinue
+                        if (-not $entry.keyExisted) {
+                            $keyObj = Get-Item -Path $entry.psPath -ErrorAction SilentlyContinue
+                            if ($keyObj -and $keyObj.ValueCount -eq 0 -and $keyObj.SubKeyCount -eq 0) {
+                                Remove-Item -Path $entry.psPath -Force -ErrorAction SilentlyContinue
+                            }
+                        }
+                    }
+                }
+            }
 
-        Write-DebloatLog -Level 'INFO' -Message "Rolled back value '$($entry.valueName)' for tweak '$($entry.id)'."
+            Write-Log -Level 'INFO' -Module 'RegistryTweaker' -Target $entry.id -Message "Rolled back value '$($entry.valueName)' for tweak '$($entry.id)'."
+        }
+        catch {
+            Write-Log -Level 'ERROR' -Module 'RegistryTweaker' -Target $entry.id -Message "Failed rolling back tweak '$($entry.id)': $($_.Exception.Message)" -ErrorRecord $_
+        }
     }
 }
 

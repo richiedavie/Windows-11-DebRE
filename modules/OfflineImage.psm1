@@ -43,21 +43,27 @@ function Mount-OfflineWindowsImage {
         New-Item -ItemType Directory -Path $MountPath -Force | Out-Null
     }
 
-    Write-DebloatLog -Level 'INFO' -Message "Mounting '$WimPath' (Index $ImageIndex) to '$MountPath'..."
-    Mount-WindowsImage -ImagePath $WimPath -Index $ImageIndex -Path $MountPath -ErrorAction Stop | Out-Null
+    try {
+        Write-Log -Level 'INFO' -Module 'OfflineImage' -Target $WimPath -Message "Mounting '$WimPath' (Index $ImageIndex) to '$MountPath'..."
+        Mount-WindowsImage -ImagePath $WimPath -Index $ImageIndex -Path $MountPath -ErrorAction Stop | Out-Null
 
-    $hives = @(
-        @{ Name = 'HKLM\OFFLINE_SOFTWARE'; File = (Join-Path $MountPath 'Windows\System32\config\SOFTWARE') },
-        @{ Name = 'HKLM\OFFLINE_SYSTEM';   File = (Join-Path $MountPath 'Windows\System32\config\SYSTEM') },
-        @{ Name = 'HKU\OFFLINE_DEFAULT';   File = (Join-Path $MountPath 'Users\Default\NTUSER.DAT') }
-    )
+        $hives = @(
+            @{ Name = 'HKLM\OFFLINE_SOFTWARE'; File = (Join-Path $MountPath 'Windows\System32\config\SOFTWARE') },
+            @{ Name = 'HKLM\OFFLINE_SYSTEM';   File = (Join-Path $MountPath 'Windows\System32\config\SYSTEM') },
+            @{ Name = 'HKU\OFFLINE_DEFAULT';   File = (Join-Path $MountPath 'Users\Default\NTUSER.DAT') }
+        )
 
-    foreach ($hive in $hives) {
-        Write-DebloatLog -Level 'INFO' -Message "Loading offline hive $($hive.Name)..."
-        & reg.exe load $hive.Name $hive.File | Out-Null
-        if ($LASTEXITCODE -ne 0) {
-            throw "Failed to load offline hive $($hive.Name) from $($hive.File)"
+        foreach ($hive in $hives) {
+            Write-Log -Level 'INFO' -Module 'OfflineImage' -Target $hive.Name -Message "Loading offline hive $($hive.Name)..."
+            & reg.exe load $hive.Name $hive.File | Out-Null
+            if ($LASTEXITCODE -ne 0) {
+                throw "Failed to load offline hive $($hive.Name) from $($hive.File)"
+            }
         }
+    }
+    catch {
+        Write-Log -Level 'ERROR' -Module 'OfflineImage' -Target $WimPath -Message "Offline image mount failed: $($_.Exception.Message)" -ErrorRecord $_
+        throw
     }
 }
 
@@ -97,13 +103,19 @@ function Dismount-OfflineWindowsImage {
         }
     }
 
-    if ($Discard) {
-        Write-DebloatLog -Level 'WARN' -Message "Dismounting '$MountPath' with -Discard..."
-        Dismount-WindowsImage -Path $MountPath -Discard -ErrorAction Stop | Out-Null
+    try {
+        if ($Discard) {
+            Write-Log -Level 'WARN' -Module 'OfflineImage' -Target $MountPath -Message "Dismounting '$MountPath' with -Discard..."
+            Dismount-WindowsImage -Path $MountPath -Discard -ErrorAction Stop | Out-Null
+        }
+        else {
+            Write-Log -Level 'INFO' -Module 'OfflineImage' -Target $MountPath -Message "Saving and dismounting '$MountPath'..."
+            Dismount-WindowsImage -Path $MountPath -Save -ErrorAction Stop | Out-Null
+        }
     }
-    else {
-        Write-DebloatLog -Level 'INFO' -Message "Saving and dismounting '$MountPath'..."
-        Dismount-WindowsImage -Path $MountPath -Save -ErrorAction Stop | Out-Null
+    catch {
+        Write-Log -Level 'ERROR' -Module 'OfflineImage' -Target $MountPath -Message "Offline image dismount failed: $($_.Exception.Message)" -ErrorRecord $_
+        throw
     }
 }
 

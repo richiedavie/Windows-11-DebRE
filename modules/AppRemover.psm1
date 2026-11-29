@@ -66,40 +66,45 @@ function Remove-DebloatApps {
             continue
         }
 
-        if ($Mode -eq 'Live') {
-            $prov = Get-AppxProvisionedPackage -Online | Where-Object { $_.DisplayName -like $appName }
-            foreach ($pkg in @($prov)) {
-                if (-not $pkg) { continue }
-                if (Test-ProtectedPackage -PackageName $pkg.DisplayName) {
-                    Write-DebloatLog -Level 'WARN' -Message "Skipping protected provisioned package matched by wildcard: $($pkg.DisplayName)"
-                    continue
+        try {
+            if ($Mode -eq 'Live') {
+                $prov = Get-AppxProvisionedPackage -Online | Where-Object { $_.DisplayName -like $appName }
+                foreach ($pkg in @($prov)) {
+                    if (-not $pkg) { continue }
+                    if (Test-ProtectedPackage -PackageName $pkg.DisplayName) {
+                        Write-Log -Level 'WARN' -Module 'AppRemover' -Target $pkg.DisplayName -Message "Skipping protected provisioned package matched by wildcard: $($pkg.DisplayName)"
+                        continue
+                    }
+                    $pkg | Remove-AppxProvisionedPackage -Online -ErrorAction Stop | Out-Null
+                    Write-Log -Level 'INFO' -Module 'AppRemover' -Target $pkg.DisplayName -Message "Removed provisioned package: $($pkg.DisplayName)"
                 }
-                $pkg | Remove-AppxProvisionedPackage -Online -ErrorAction Stop | Out-Null
-                Write-DebloatLog -Level 'INFO' -Message "Removed provisioned package: $($pkg.DisplayName)"
-            }
 
-            $installed = Get-AppxPackage -AllUsers | Where-Object { $_.Name -like $appName }
-            foreach ($pkg in @($installed)) {
-                if (-not $pkg) { continue }
-                if (Test-ProtectedPackage -PackageName $pkg.Name) {
-                    Write-DebloatLog -Level 'WARN' -Message "Skipping protected installed package matched by wildcard: $($pkg.Name)"
-                    continue
+                $installed = Get-AppxPackage -AllUsers | Where-Object { $_.Name -like $appName }
+                foreach ($pkg in @($installed)) {
+                    if (-not $pkg) { continue }
+                    if (Test-ProtectedPackage -PackageName $pkg.Name) {
+                        Write-Log -Level 'WARN' -Module 'AppRemover' -Target $pkg.Name -Message "Skipping protected installed package matched by wildcard: $($pkg.Name)"
+                        continue
+                    }
+                    $pkg | Remove-AppxPackage -AllUsers -ErrorAction Stop | Out-Null
+                    Write-Log -Level 'INFO' -Module 'AppRemover' -Target $pkg.Name -Message "Removed AllUsers package: $($pkg.Name)"
                 }
-                $pkg | Remove-AppxPackage -AllUsers -ErrorAction Stop | Out-Null
-                Write-DebloatLog -Level 'INFO' -Message "Removed AllUsers package: $($pkg.Name)"
+            }
+            else {
+                $prov = Get-AppxProvisionedPackage -Path $MountPath | Where-Object { $_.DisplayName -like $appName }
+                foreach ($pkg in @($prov)) {
+                    if (-not $pkg) { continue }
+                    if (Test-ProtectedPackage -PackageName $pkg.DisplayName) {
+                        Write-Log -Level 'WARN' -Module 'AppRemover' -Target $pkg.DisplayName -Message "Skipping protected offline provisioned package matched by wildcard: $($pkg.DisplayName)"
+                        continue
+                    }
+                    $pkg | Remove-AppxProvisionedPackage -Path $MountPath -ErrorAction Stop | Out-Null
+                    Write-Log -Level 'INFO' -Module 'AppRemover' -Target $pkg.DisplayName -Message "Removed offline provisioned package: $($pkg.DisplayName)"
+                }
             }
         }
-        else {
-            $prov = Get-AppxProvisionedPackage -Path $MountPath | Where-Object { $_.DisplayName -like $appName }
-            foreach ($pkg in @($prov)) {
-                if (-not $pkg) { continue }
-                if (Test-ProtectedPackage -PackageName $pkg.DisplayName) {
-                    Write-DebloatLog -Level 'WARN' -Message "Skipping protected offline provisioned package matched by wildcard: $($pkg.DisplayName)"
-                    continue
-                }
-                $pkg | Remove-AppxProvisionedPackage -Path $MountPath -ErrorAction Stop | Out-Null
-                Write-DebloatLog -Level 'INFO' -Message "Removed offline provisioned package: $($pkg.DisplayName)"
-            }
+        catch {
+            Write-Log -Level 'ERROR' -Module 'AppRemover' -Target $appName -Message "Failed removing package '$appName': $($_.Exception.Message)" -ErrorRecord $_
         }
     }
 }

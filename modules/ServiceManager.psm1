@@ -31,52 +31,62 @@ function Set-DebloatServices {
 
     if ($Mode -eq 'Live') {
         foreach ($svc in $Services) {
-            $existing = Get-Service -Name $svc.name -ErrorAction SilentlyContinue
-            if (-not $existing) {
-                Write-DebloatLog -Level 'WARN' -Message "Service not found: $($svc.name)"
-                continue
-            }
+            try {
+                $existing = Get-Service -Name $svc.name -ErrorAction SilentlyContinue
+                if (-not $existing) {
+                    Write-Log -Level 'WARN' -Module 'ServiceManager' -Target $svc.name -Message "Service not found: $($svc.name)"
+                    continue
+                }
 
-            $stateBackup += [PSCustomObject]@{
-                name      = $existing.Name
-                startType = $existing.StartType.ToString()
-                status    = $existing.Status.ToString()
-            }
+                $stateBackup += [PSCustomObject]@{
+                    name      = $existing.Name
+                    startType = $existing.StartType.ToString()
+                    status    = $existing.Status.ToString()
+                }
 
-            if ($svc.targetStartType -eq 'Disabled' -and $existing.Status -eq 'Running') {
-                Stop-Service -Name $existing.Name -Force -ErrorAction Stop
+                if ($svc.targetStartType -eq 'Disabled' -and $existing.Status -eq 'Running') {
+                    Stop-Service -Name $existing.Name -Force -ErrorAction Stop
+                }
+                Set-Service -Name $existing.Name -StartupType $svc.targetStartType -ErrorAction Stop
+                Write-Log -Level 'INFO' -Module 'ServiceManager' -Target $existing.Name -Message "Set service '$($existing.Name)' StartupType to $($svc.targetStartType)"
             }
-            Set-Service -Name $existing.Name -StartupType $svc.targetStartType -ErrorAction Stop
-            Write-DebloatLog -Level 'INFO' -Message "Set service '$($existing.Name)' StartupType to $($svc.targetStartType)"
+            catch {
+                Write-Log -Level 'ERROR' -Module 'ServiceManager' -Target $svc.name -Message "Failed configuring service '$($svc.name)': $($_.Exception.Message)" -ErrorRecord $_
+            }
         }
     }
     else {
         foreach ($svc in $Services) {
-            $svcKey = "HKLM\OFFLINE_SYSTEM\$ControlSet\Services\$($svc.name)"
-            $queryOut = & reg.exe query $svcKey /v Start 2>$null
-            if ($LASTEXITCODE -ne 0) {
-                Write-DebloatLog -Level 'WARN' -Message "Offline service key not found: $svcKey"
-                continue
-            }
-
-            $currentStart = $null
-            foreach ($line in $queryOut) {
-                if ($line -match 'Start\s+REG_DWORD\s+0x([0-9a-fA-F]+)') {
-                    $currentStart = [Convert]::ToInt32($Matches[1], 16)
+            try {
+                $svcKey = "HKLM\OFFLINE_SYSTEM\$ControlSet\Services\$($svc.name)"
+                $queryOut = & reg.exe query $svcKey /v Start 2>$null
+                if ($LASTEXITCODE -ne 0) {
+                    Write-Log -Level 'WARN' -Module 'ServiceManager' -Target $svc.name -Message "Offline service key not found: $svcKey"
+                    continue
                 }
-            }
 
-            $stateBackup += [PSCustomObject]@{
-                name         = $svc.name
-                controlSet   = $ControlSet
-                offlineStart = $currentStart
-            }
+                $currentStart = $null
+                foreach ($line in $queryOut) {
+                    if ($line -match 'Start\s+REG_DWORD\s+0x([0-9a-fA-F]+)') {
+                        $currentStart = [Convert]::ToInt32($Matches[1], 16)
+                    }
+                }
 
-            & reg.exe add $svcKey /v Start /t REG_DWORD /d "$($svc.offlineStartValue)" /f | Out-Null
-            if ($LASTEXITCODE -ne 0) {
-                throw "Failed to set offline service '$($svc.name)' Start value"
+                $stateBackup += [PSCustomObject]@{
+                    name         = $svc.name
+                    controlSet   = $ControlSet
+                    offlineStart = $currentStart
+                }
+
+                & reg.exe add $svcKey /v Start /t REG_DWORD /d "$($svc.offlineStartValue)" /f | Out-Null
+                if ($LASTEXITCODE -ne 0) {
+                    throw "Failed to set offline service '$($svc.name)' Start value"
+                }
+                Write-Log -Level 'INFO' -Module 'ServiceManager' -Target $svc.name -Message "Set offline service '$($svc.name)' Start = $($svc.offlineStartValue)"
             }
-            Write-DebloatLog -Level 'INFO' -Message "Set offline service '$($svc.name)' Start = $($svc.offlineStartValue)"
+            catch {
+                Write-Log -Level 'ERROR' -Module 'ServiceManager' -Target $svc.name -Message "Failed configuring offline service '$($svc.name)': $($_.Exception.Message)" -ErrorRecord $_
+            }
         }
     }
 
@@ -111,20 +121,25 @@ function Restore-ServiceState {
             continue
         }
 
-        if ($Mode -eq 'Live') {
-            Set-Service -Name $entry.name -StartupType $entry.startType -ErrorAction Stop
-            if ($entry.status -eq 'Running') {
-                Start-Service -Name $entry.name -ErrorAction SilentlyContinue
+        try {
+            if ($Mode -eq 'Live') {
+                Set-Service -Name $entry.name -StartupType $entry.startType -ErrorAction Stop
+                if ($entry.status -eq 'Running') {
+                    Start-Service -Name $entry.name -ErrorAction SilentlyContinue
+                }
+                Write-Log -Level 'INFO' -Module 'ServiceManager' -Target $entry.name -Message "Restored service '$($entry.name)' to $($entry.startType) ($($entry.status))"
             }
-            Write-DebloatLog -Level 'INFO' -Message "Restored service '$($entry.name)' to $($entry.startType) ($($entry.status))"
+            else {
+                $cs = if ($entry.controlSet) { $entry.controlSet } else { $ControlSet }
+                $svcKey = "HKLM\OFFLINE_SYSTEM\$cs\Services\$($entry.name)"
+                if ($null -ne $entry.offlineStart) {
+                    & reg.exe add $svcKey /v Start /t REG_DWORD /d "$($entry.offlineStart)" /f | Out-Null
+                    Write-Log -Level 'INFO' -Module 'ServiceManager' -Target $entry.name -Message "Restored offline service '$($entry.name)' Start = $($entry.offlineStart)"
+                }
+            }
         }
-        else {
-            $cs = if ($entry.controlSet) { $entry.controlSet } else { $ControlSet }
-            $svcKey = "HKLM\OFFLINE_SYSTEM\$cs\Services\$($entry.name)"
-            if ($null -ne $entry.offlineStart) {
-                & reg.exe add $svcKey /v Start /t REG_DWORD /d "$($entry.offlineStart)" /f | Out-Null
-                Write-DebloatLog -Level 'INFO' -Message "Restored offline service '$($entry.name)' Start = $($entry.offlineStart)"
-            }
+        catch {
+            Write-Log -Level 'ERROR' -Module 'ServiceManager' -Target $entry.name -Message "Failed restoring service '$($entry.name)': $($_.Exception.Message)" -ErrorRecord $_
         }
     }
 }

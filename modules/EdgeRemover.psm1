@@ -61,40 +61,45 @@ function Remove-EdgeAppxPackages {
         return
     }
 
-    if ($Mode -eq 'Live') {
-        $prov = Get-AppxProvisionedPackage -Online | Where-Object { $_.DisplayName -like 'Microsoft.MicrosoftEdge.Stable*' }
-        foreach ($pkg in @($prov)) {
-            if (-not $pkg) { continue }
-            if (Test-IsWebViewComponent -Name $pkg.DisplayName) {
-                Write-DebloatLog -Level 'WARN' -Message "Skipping protected WebView2 provisioned package: $($pkg.DisplayName)"
-                continue
+    try {
+        if ($Mode -eq 'Live') {
+            $prov = Get-AppxProvisionedPackage -Online | Where-Object { $_.DisplayName -like 'Microsoft.MicrosoftEdge.Stable*' }
+            foreach ($pkg in @($prov)) {
+                if (-not $pkg) { continue }
+                if (Test-IsWebViewComponent -Name $pkg.DisplayName) {
+                    Write-Log -Level 'WARN' -Module 'EdgeRemover' -Target $pkg.DisplayName -Message "Skipping protected WebView2 provisioned package: $($pkg.DisplayName)"
+                    continue
+                }
+                $pkg | Remove-AppxProvisionedPackage -Online -ErrorAction Stop | Out-Null
+                Write-Log -Level 'INFO' -Module 'EdgeRemover' -Target $pkg.DisplayName -Message "Removed Edge provisioned package: $($pkg.DisplayName)"
             }
-            $pkg | Remove-AppxProvisionedPackage -Online -ErrorAction Stop | Out-Null
-            Write-DebloatLog -Level 'INFO' -Message "Removed Edge provisioned package: $($pkg.DisplayName)"
-        }
 
-        $installed = Get-AppxPackage -AllUsers | Where-Object { $_.Name -like 'Microsoft.MicrosoftEdge.Stable*' }
-        foreach ($pkg in @($installed)) {
-            if (-not $pkg) { continue }
-            if (Test-IsWebViewComponent -Name $pkg.Name) {
-                Write-DebloatLog -Level 'WARN' -Message "Skipping protected WebView2 installed package: $($pkg.Name)"
-                continue
+            $installed = Get-AppxPackage -AllUsers | Where-Object { $_.Name -like 'Microsoft.MicrosoftEdge.Stable*' }
+            foreach ($pkg in @($installed)) {
+                if (-not $pkg) { continue }
+                if (Test-IsWebViewComponent -Name $pkg.Name) {
+                    Write-Log -Level 'WARN' -Module 'EdgeRemover' -Target $pkg.Name -Message "Skipping protected WebView2 installed package: $($pkg.Name)"
+                    continue
+                }
+                $pkg | Remove-AppxPackage -AllUsers -ErrorAction Stop | Out-Null
+                Write-Log -Level 'INFO' -Module 'EdgeRemover' -Target $pkg.Name -Message "Removed Edge AllUsers package: $($pkg.Name)"
             }
-            $pkg | Remove-AppxPackage -AllUsers -ErrorAction Stop | Out-Null
-            Write-DebloatLog -Level 'INFO' -Message "Removed Edge AllUsers package: $($pkg.Name)"
+        }
+        else {
+            $prov = Get-AppxProvisionedPackage -Path $MountPath | Where-Object { $_.DisplayName -like 'Microsoft.MicrosoftEdge.Stable*' }
+            foreach ($pkg in @($prov)) {
+                if (-not $pkg) { continue }
+                if (Test-IsWebViewComponent -Name $pkg.DisplayName) {
+                    Write-Log -Level 'WARN' -Module 'EdgeRemover' -Target $pkg.DisplayName -Message "Skipping protected offline WebView2 provisioned package: $($pkg.DisplayName)"
+                    continue
+                }
+                $pkg | Remove-AppxProvisionedPackage -Path $MountPath -ErrorAction Stop | Out-Null
+                Write-Log -Level 'INFO' -Module 'EdgeRemover' -Target $pkg.DisplayName -Message "Removed offline Edge provisioned package: $($pkg.DisplayName)"
+            }
         }
     }
-    else {
-        $prov = Get-AppxProvisionedPackage -Path $MountPath | Where-Object { $_.DisplayName -like 'Microsoft.MicrosoftEdge.Stable*' }
-        foreach ($pkg in @($prov)) {
-            if (-not $pkg) { continue }
-            if (Test-IsWebViewComponent -Name $pkg.DisplayName) {
-                Write-DebloatLog -Level 'WARN' -Message "Skipping protected offline WebView2 provisioned package: $($pkg.DisplayName)"
-                continue
-            }
-            $pkg | Remove-AppxProvisionedPackage -Path $MountPath -ErrorAction Stop | Out-Null
-            Write-DebloatLog -Level 'INFO' -Message "Removed offline Edge provisioned package: $($pkg.DisplayName)"
-        }
+    catch {
+        Write-Log -Level 'ERROR' -Module 'EdgeRemover' -Target 'Microsoft.MicrosoftEdge.Stable*' -Message "Failed removing Edge Appx package: $($_.Exception.Message)" -ErrorRecord $_
     }
 }
 
@@ -175,27 +180,37 @@ function Remove-MicrosoftEdge {
     Stop-EdgeProcesses
 
     # 2. Set AllowUninstall = 1
-    if (-not (Test-Path -Path $edgeDevKey)) {
-        New-Item -Path $edgeDevKey -Force | Out-Null
+    try {
+        if (-not (Test-Path -Path $edgeDevKey)) {
+            New-Item -Path $edgeDevKey -Force | Out-Null
+        }
+        Set-ItemProperty -Path $edgeDevKey -Name 'AllowUninstall' -Value 1 -Type DWord -Force -ErrorAction Stop
+        Write-Log -Level 'INFO' -Module 'EdgeRemover' -Target $edgeDevKey -Message "Set '$edgeDevKey\AllowUninstall' = 1."
     }
-    Set-ItemProperty -Path $edgeDevKey -Name 'AllowUninstall' -Value 1 -Type DWord -Force -ErrorAction Stop
-    Write-DebloatLog -Level 'INFO' -Message "Set '$edgeDevKey\AllowUninstall' = 1."
+    catch {
+        Write-Log -Level 'ERROR' -Module 'EdgeRemover' -Target $edgeDevKey -Message "Failed to set AllowUninstall: $($_.Exception.Message)" -ErrorRecord $_
+    }
 
     # 3. Dynamically locate and invoke setup.exe --force-uninstall
     $installerPattern = "$programFilesX86\Microsoft\Edge\Application\*\Installer\setup.exe"
     $setupExe = Get-ChildItem -Path $installerPattern -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1
     if ($setupExe) {
-        $uninstallArgs = @('--uninstall', '--system-level', '--verbose-logging', '--force-uninstall')
-        Write-DebloatLog -Level 'INFO' -Message "Executing Edge uninstaller: $($setupExe.FullName) $($uninstallArgs -join ' ')"
-        $proc = Start-Process -FilePath $setupExe.FullName -ArgumentList $uninstallArgs -Wait -PassThru -NoNewWindow
-        if ($proc -and $proc.ExitCode -ne 0) {
-            Write-DebloatLog -Level 'WARN' -Message "Edge setup.exe exited with code $($proc.ExitCode); retrying after terminating locking msedgewebview2.exe processes..."
-            Stop-EdgeProcesses -IncludeLockingWebView
-            Start-Process -FilePath $setupExe.FullName -ArgumentList $uninstallArgs -Wait -PassThru -NoNewWindow | Out-Null
+        try {
+            $uninstallArgs = @('--uninstall', '--system-level', '--verbose-logging', '--force-uninstall')
+            Write-Log -Level 'INFO' -Module 'EdgeRemover' -Target $setupExe.FullName -Message "Executing Edge uninstaller: $($setupExe.FullName) $($uninstallArgs -join ' ')"
+            $proc = Start-Process -FilePath $setupExe.FullName -ArgumentList $uninstallArgs -Wait -PassThru -NoNewWindow -ErrorAction Stop
+            if ($proc -and $proc.ExitCode -ne 0) {
+                Write-Log -Level 'WARN' -Module 'EdgeRemover' -Target $setupExe.FullName -Message "Edge setup.exe exited with code $($proc.ExitCode); retrying after terminating locking msedgewebview2.exe processes..."
+                Stop-EdgeProcesses -IncludeLockingWebView
+                Start-Process -FilePath $setupExe.FullName -ArgumentList $uninstallArgs -Wait -PassThru -NoNewWindow -ErrorAction Stop | Out-Null
+            }
+        }
+        catch {
+            Write-Log -Level 'ERROR' -Module 'EdgeRemover' -Target $setupExe.FullName -Message "Edge setup.exe failed: $($_.Exception.Message)" -ErrorRecord $_
         }
     }
     else {
-        Write-DebloatLog -Level 'WARN' -Message "Edge setup.exe not found under '$installerPattern'; proceeding with Appx and folder cleanup."
+        Write-Log -Level 'WARN' -Module 'EdgeRemover' -Target $installerPattern -Message "Edge setup.exe not found under '$installerPattern'; proceeding with Appx and folder cleanup."
     }
 
     # 4. Remove Microsoft.MicrosoftEdge.Stable* Appx & provisioned packages (skipping WebView2)
@@ -207,8 +222,13 @@ function Remove-MicrosoftEdge {
             continue
         }
         if (Test-Path -Path $folder) {
-            Remove-Item -Path $folder -Recurse -Force -ErrorAction SilentlyContinue
-            Write-DebloatLog -Level 'INFO' -Message "Deleted residual Edge folder: $folder"
+            try {
+                Remove-Item -Path $folder -Recurse -Force -ErrorAction Stop
+                Write-Log -Level 'INFO' -Module 'EdgeRemover' -Target $folder -Message "Deleted residual Edge folder: $folder"
+            }
+            catch {
+                Write-Log -Level 'ERROR' -Module 'EdgeRemover' -Target $folder -Message "Failed deleting Edge folder '$folder': $($_.Exception.Message)" -ErrorRecord $_
+            }
         }
     }
 
