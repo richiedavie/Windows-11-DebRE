@@ -29,6 +29,14 @@ Describe 'ConfigLoader' {
         $services[0].risk | Should -BeIn @('Safe', 'Moderate', 'Aggressive')
     }
 
+    It 'loads valid tasks.json with risk tiers' {
+        $root = Split-Path -Path $PSScriptRoot -Parent
+        $tasks = Get-TaskConfig -Path (Join-Path $root 'config/tasks.json')
+        $tasks.Count | Should -BeGreaterThan 0
+        $tasks[0].taskName | Should -Not -BeNullOrEmpty
+        $tasks[0].risk | Should -BeIn @('Safe', 'Moderate', 'Aggressive')
+    }
+
     It 'throws when config file does not exist' {
         { Get-AppConfig -Path '/nonexistent/apps.json' } | Should -Throw '*not found*'
     }

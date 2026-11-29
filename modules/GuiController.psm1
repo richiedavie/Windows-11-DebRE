@@ -35,6 +35,8 @@ function New-DebloatViewModel {
     $appsRaw = Get-AppConfig -Path (Join-Path $RootDir 'config/apps.json')
     $tweaksRaw = Get-TweakConfig -Path (Join-Path $RootDir 'config/tweaks.json')
     $servicesRaw = Get-ServiceConfig -Path (Join-Path $RootDir 'config/services.json')
+    $tasksPath = Join-Path $RootDir 'config/tasks.json'
+    $tasksRaw = if (Test-Path -Path $tasksPath -PathType Leaf) { Get-TaskConfig -Path $tasksPath } else { @() }
 
     $allowedRisks = Get-PresetAllowedRisks -Preset $Preset
     $isWindowsHost = ($PSVersionTable.PSVersion.Major -lt 6 -or $IsWindows)
@@ -121,6 +123,30 @@ function New-DebloatViewModel {
         }
     }
 
+    $tasks = foreach ($tk in $tasksRaw) {
+        $fullTask = "$($tk.taskPath)$($tk.taskName)"
+        $status = 'Pending'
+        if (-not $SkipLiveScan -and $isWindowsHost) {
+            try {
+                $tObj = Get-ScheduledTask -TaskPath $tk.taskPath -TaskName $tk.taskName -ErrorAction SilentlyContinue
+                $status = if ($tObj) { $tObj.State.ToString() } else { 'Not Found' }
+            }
+            catch {}
+        }
+        [PSCustomObject]@{
+            Name        = $fullTask
+            TaskPath    = $tk.taskPath
+            TaskName    = $tk.taskName
+            Description = $tk.description
+            Category    = $tk.category
+            Risk        = $tk.risk
+            RiskBrush   = (Get-RiskBrushHex -Risk $tk.risk)
+            IsSelected  = ($tk.risk -in $allowedRisks)
+            StatusText  = $status
+            Raw         = $tk
+        }
+    }
+
     return [PSCustomObject]@{
         RootDir            = $RootDir
         ActivePreset       = $Preset
@@ -135,6 +161,7 @@ function New-DebloatViewModel {
         Apps               = @($apps)
         Tweaks             = @($tweaks)
         Services           = @($services)
+        Tasks              = @($tasks)
     }
 }
 
@@ -162,6 +189,9 @@ function Update-SelectionByPreset {
         $item.IsSelected = ($item.Risk -in $allowedRisks)
     }
     foreach ($item in $ViewModel.Services) {
+        $item.IsSelected = ($item.Risk -in $allowedRisks)
+    }
+    foreach ($item in $ViewModel.Tasks) {
         $item.IsSelected = ($item.Risk -in $allowedRisks)
     }
 
@@ -218,6 +248,7 @@ function Build-ExecutionPlan {
     $selectedApps = @($ViewModel.Apps | Where-Object { $_.IsSelected } | ForEach-Object { $_.Raw })
     $selectedTweaks = @($ViewModel.Tweaks | Where-Object { $_.IsSelected } | ForEach-Object { $_.Raw })
     $selectedServices = @($ViewModel.Services | Where-Object { $_.IsSelected } | ForEach-Object { $_.Raw })
+    $selectedTasks = @($ViewModel.Tasks | Where-Object { $_.IsSelected } | ForEach-Object { $_.Raw })
 
     return [PSCustomObject]@{
         Mode               = $ViewModel.Mode
@@ -232,6 +263,7 @@ function Build-ExecutionPlan {
         Apps               = $selectedApps
         Tweaks             = $selectedTweaks
         Services           = $selectedServices
+        Tasks              = $selectedTasks
     }
 }
 
@@ -263,13 +295,15 @@ function Get-BackupSnapshots {
         }
 
         $hasSvc = Test-Path -Path $servicesPath -PathType Leaf
-        if ($tweaks.Count -gt 0 -or $hasSvc) {
+        $hasTasks = Test-Path -Path (Join-Path $dir.FullName 'tasks.json') -PathType Leaf
+        if ($tweaks.Count -gt 0 -or $hasSvc -or $hasTasks) {
             $snapshots += [PSCustomObject]@{
                 Timestamp        = $dir.Name
                 Path             = $dir.FullName
                 TweakCount       = $tweaks.Count
                 HasServiceBackup = $hasSvc
-                SummaryText      = "$($tweaks.Count) tweak(s), Services: $hasSvc"
+                HasTaskBackup    = $hasTasks
+                SummaryText      = "$($tweaks.Count) tweak(s), Services: $hasSvc, Tasks: $hasTasks"
                 Tweaks           = $tweaks
             }
         }
@@ -307,14 +341,15 @@ function Show-DebloatGui {
     $names = @(
         'OsInfoBadge', 'BtnPresetSafe', 'BtnPresetBalanced', 'BtnPresetAggressive', 'BtnPresetNone',
         'ChkDryRun', 'ChkRestorePoint',
-        'NavOverview', 'NavApps', 'NavPrivacy', 'NavCopilotEdge', 'NavServices', 'NavOffline', 'NavRollback',
-        'PanelOverview', 'PanelApps', 'PanelPrivacy', 'PanelCopilotEdge', 'PanelServices', 'PanelOffline', 'PanelRollback',
+        'NavOverview', 'NavApps', 'NavPrivacy', 'NavCopilotEdge', 'NavServices', 'NavTasks', 'NavOffline', 'NavRollback',
+        'PanelOverview', 'PanelApps', 'PanelPrivacy', 'PanelCopilotEdge', 'PanelServices', 'PanelTasks', 'PanelOffline', 'PanelRollback',
         'ErrorAlertBanner', 'TxtErrorBannerMsg', 'BtnOpenErrorsJsonl', 'BtnOpenCrashReport',
         'CardBloatCount', 'CardEdgeCopilotStatus', 'CardTelemetryServices', 'CardLastBackup',
         'TxtSearchApps', 'CmbRiskApps', 'ListApps',
         'TxtSearchTweaks', 'CmbRiskTweaks', 'ListTweaks',
         'ChkCopilotLockout', 'ChkRemoveEdge',
         'TxtSearchServices', 'ListServices',
+        'TxtSearchTasks', 'CmbRiskTasks', 'ListTasks',
         'ChkOfflineMode', 'TxtWimPath', 'BtnBrowseWim', 'TxtImageIndex', 'TxtMountPath', 'BtnBrowseMount',
         'BtnRefreshBackups', 'ListSnapshots', 'ListSnapshotTweaks', 'BtnRevertSelectedTweak', 'BtnFullRollback',
         'ExecutionProgress', 'TxtProgressStatus', 'BtnOpenLogsFolder', 'ListConsoleLogs',
@@ -381,17 +416,21 @@ function Show-DebloatGui {
 
         & $setItemsSource $ctrl['ListServices'] (Get-FilteredItems -Items $vm.Services -SearchQuery $ctrl['TxtSearchServices'].Text)
 
+        $riskTk = if ($ctrl['CmbRiskTasks'].SelectedItem) { $ctrl['CmbRiskTasks'].SelectedItem.Content } else { 'All Risks' }
+        & $setItemsSource $ctrl['ListTasks'] (Get-FilteredItems -Items $vm.Tasks -RiskFilter $riskTk -SearchQuery $ctrl['TxtSearchTasks'].Text)
+
         $selApps = @($vm.Apps | Where-Object { $_.IsSelected }).Count
         $selTweaks = @($vm.Tweaks | Where-Object { $_.IsSelected }).Count
         $selSvcs = @($vm.Services | Where-Object { $_.IsSelected }).Count
+        $selTasks = @($vm.Tasks | Where-Object { $_.IsSelected }).Count
         $edgeSelected = [bool]$ctrl['ChkRemoveEdge'].IsChecked
         $copilotSelected = [bool]$ctrl['ChkCopilotLockout'].IsChecked
 
         $ctrl['CardBloatCount'].Text = "$selApps / $($vm.Apps.Count) selected"
-        $ctrl['CardTelemetryServices'].Text = "$selSvcs / $($vm.Services.Count) selected"
+        $ctrl['CardTelemetryServices'].Text = "$selSvcs svcs / $selTasks tasks"
         $ctrl['CardEdgeCopilotStatus'].Text = "Copilot: $(if ($copilotSelected) { 'Remove' } else { 'Keep' }) | Edge: $(if ($edgeSelected) { 'Remove' } else { 'Keep' })"
         $modeLabel = if ($ctrl['ChkDryRun'].IsChecked) { 'DRY-RUN' } else { 'LIVE' }
-        $ctrl['TxtFooterSummary'].Text = "[$modeLabel] Preset: $($vm.ActivePreset) | Selected: $selApps apps, $selTweaks tweaks, $selSvcs services, EdgeRemoval=$edgeSelected"
+        $ctrl['TxtFooterSummary'].Text = "[$modeLabel] Preset: $($vm.ActivePreset) | Selected: $selApps apps, $selTweaks tweaks, $selSvcs services, $selTasks tasks, EdgeRemoval=$edgeSelected"
     }
 
     $refreshSnapshots = {
@@ -416,6 +455,7 @@ function Show-DebloatGui {
         'PanelPrivacy'     = 'NavPrivacy'
         'PanelCopilotEdge' = 'NavCopilotEdge'
         'PanelServices'    = 'NavServices'
+        'PanelTasks'       = 'NavTasks'
         'PanelOffline'     = 'NavOffline'
         'PanelRollback'    = 'NavRollback'
     }
@@ -434,6 +474,7 @@ function Show-DebloatGui {
     $ctrl['NavPrivacy'].Add_Click({ & $showPanel 'PanelPrivacy' })
     $ctrl['NavCopilotEdge'].Add_Click({ & $showPanel 'PanelCopilotEdge' })
     $ctrl['NavServices'].Add_Click({ & $showPanel 'PanelServices' })
+    $ctrl['NavTasks'].Add_Click({ & $showPanel 'PanelTasks' })
     $ctrl['NavOffline'].Add_Click({ & $showPanel 'PanelOffline' })
     $ctrl['NavRollback'].Add_Click({ & $refreshSnapshots; & $showPanel 'PanelRollback' })
 
@@ -461,6 +502,8 @@ function Show-DebloatGui {
     $ctrl['TxtSearchTweaks'].Add_TextChanged({ & $refreshLists })
     $ctrl['CmbRiskTweaks'].Add_SelectionChanged({ & $refreshLists })
     $ctrl['TxtSearchServices'].Add_TextChanged({ & $refreshLists })
+    $ctrl['TxtSearchTasks'].Add_TextChanged({ & $refreshLists })
+    $ctrl['CmbRiskTasks'].Add_SelectionChanged({ & $refreshLists })
 
     # File/Folder pickers
     $ctrl['BtnBrowseWim'].Add_Click({
@@ -552,6 +595,9 @@ function Show-DebloatGui {
                     foreach ($s in $vm.Services) {
                         if ($res.Services.ContainsKey($s.Name)) { $s.StatusText = "$($res.Services[$s.Name]) -> $($s.Raw.targetStartType)" }
                     }
+                    foreach ($tk in $vm.Tasks) {
+                        if ($res.Tasks.ContainsKey($tk.Name)) { $tk.StatusText = $res.Tasks[$tk.Name] }
+                    }
                     & $refreshLists
                 }
             }
@@ -627,6 +673,7 @@ function Show-DebloatGui {
             Import-Module (Join-Path $RootDir 'modules/AppRemover.psm1') -Force -DisableNameChecking
             Import-Module (Join-Path $RootDir 'modules/RegistryTweaker.psm1') -Force -DisableNameChecking
             Import-Module (Join-Path $RootDir 'modules/ServiceManager.psm1') -Force -DisableNameChecking
+            Import-Module (Join-Path $RootDir 'modules/TaskManager.psm1') -Force -DisableNameChecking
             Import-Module (Join-Path $RootDir 'modules/EdgeRemover.psm1') -Force -DisableNameChecking
 
             $ts = (Get-Date).ToString('yyyyMMdd-HHmmss')
@@ -669,8 +716,12 @@ function Show-DebloatGui {
                 Invoke-RegistryTweaks -Tweaks $plan.Tweaks -BackupDir $backupDir -Mode $plan.Mode -ControlSet $controlSet -DryRun:$plan.DryRun
 
                 $SyncState.CurrentStep = "Configuring $($plan.Services.Count) service(s)..."
-                $SyncState.ProgressPercent = 80
+                $SyncState.ProgressPercent = 75
                 Set-DebloatServices -Services $plan.Services -BackupDir $backupDir -Mode $plan.Mode -ControlSet $controlSet -DryRun:$plan.DryRun
+
+                $SyncState.CurrentStep = "Disabling $($plan.Tasks.Count) scheduled task(s)..."
+                $SyncState.ProgressPercent = 85
+                Disable-DebloatTasks -Tasks $plan.Tasks -BackupDir $backupDir -Mode $plan.Mode -DryRun:$plan.DryRun
 
                 if ($plan.RemoveEdge) {
                     $SyncState.CurrentStep = 'Removing Microsoft Edge...'
@@ -708,6 +759,7 @@ function Show-DebloatGui {
     $ctrl['BtnScanSystem'].Add_Click({
         $tweaksCopy = @($vm.Tweaks | ForEach-Object { $_.Raw })
         $svcsCopy = @($vm.Services | ForEach-Object { $_.Raw })
+        $tasksCopy = @($vm.Tasks | ForEach-Object { $_.Raw })
         & $startWorker {
             Import-Module (Join-Path $RootDir 'modules/Logger.psm1') -Force -DisableNameChecking
             Set-LogSink -Queue $SyncState.LogQueue
@@ -717,7 +769,7 @@ function Show-DebloatGui {
             Write-Log -Level 'INFO' -Module 'Scanner' -Message "Found $($installed.Count) total AllUsers Appx packages."
 
             $SyncState.CurrentStep = 'Scanning registry policies...'
-            $SyncState.ProgressPercent = 60
+            $SyncState.ProgressPercent = 50
             $appliedTweaks = @()
             foreach ($t in $WorkerArgs.Tweaks) {
                 $psPath = "$($t.hive):\$($t.subkey)"
@@ -727,12 +779,17 @@ function Show-DebloatGui {
                 }
             }
 
-            $SyncState.CurrentStep = 'Scanning services & Edge status...'
-            $SyncState.ProgressPercent = 85
+            $SyncState.CurrentStep = 'Scanning services & scheduled tasks...'
+            $SyncState.ProgressPercent = 80
             $svcMap = @{}
             foreach ($s in $WorkerArgs.Services) {
                 $svc = Get-Service -Name $s.name -ErrorAction SilentlyContinue
                 $svcMap[$s.name] = if ($svc) { $svc.StartType.ToString() } else { 'Not Found' }
+            }
+            $taskMap = @{}
+            foreach ($tk in $WorkerArgs.Tasks) {
+                $tObj = Get-ScheduledTask -TaskPath $tk.taskPath -TaskName $tk.taskName -ErrorAction SilentlyContinue
+                $taskMap["$($tk.taskPath)$($tk.taskName)"] = if ($tObj) { $tObj.State.ToString() } else { 'Not Found' }
             }
 
             $pf86 = if (${env:ProgramFiles(x86)}) { ${env:ProgramFiles(x86)} } else { 'C:\Program Files (x86)' }
@@ -743,11 +800,12 @@ function Show-DebloatGui {
                 InstalledAppx = $installed
                 AppliedTweaks = $appliedTweaks
                 Services      = $svcMap
+                Tasks         = $taskMap
             }
             $SyncState.ProgressPercent = 100
             $SyncState.CurrentStep = 'Scan complete'
             $SyncState.IsRunning = $false
-        } @{ Tweaks = $tweaksCopy; Services = $svcsCopy }
+        } @{ Tweaks = $tweaksCopy; Services = $svcsCopy; Tasks = $tasksCopy }
     })
 
     $ctrl['BtnRevertSelectedTweak'].Add_Click({
@@ -763,6 +821,7 @@ function Show-DebloatGui {
         if ($snap) {
             Restore-RegistryTweak -BackupDir $snap.Path
             if ($snap.HasServiceBackup) { Restore-ServiceState -BackupDir $snap.Path -Mode 'Live' }
+            if ($snap.HasTaskBackup) { Restore-TaskState -BackupDir $snap.Path }
             $consoleLogs.Add([PSCustomObject]@{ Line = "[INFO] Full session rollback completed from $($snap.Timestamp)."; Color = '#10B981' })
         }
     })

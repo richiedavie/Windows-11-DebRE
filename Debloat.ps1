@@ -22,6 +22,7 @@ param(
     [switch]$SkipApps,
     [switch]$SkipTweaks,
     [switch]$SkipServices,
+    [switch]$SkipTasks,
     [switch]$RemoveEdge,
     [switch]$SkipEdge,
     [switch]$GUI,
@@ -57,6 +58,7 @@ Import-Module (Join-Path $rootDir 'modules/OfflineImage.psm1') -Force -DisableNa
 Import-Module (Join-Path $rootDir 'modules/AppRemover.psm1') -Force -DisableNameChecking
 Import-Module (Join-Path $rootDir 'modules/RegistryTweaker.psm1') -Force -DisableNameChecking
 Import-Module (Join-Path $rootDir 'modules/ServiceManager.psm1') -Force -DisableNameChecking
+Import-Module (Join-Path $rootDir 'modules/TaskManager.psm1') -Force -DisableNameChecking
 Import-Module (Join-Path $rootDir 'modules/EdgeRemover.psm1') -Force -DisableNameChecking
 Import-Module (Join-Path $rootDir 'modules/GuiController.psm1') -Force -DisableNameChecking
 
@@ -95,6 +97,9 @@ try {
         if (-not $SkipServices -and -not $TweakId) {
             Restore-ServiceState -BackupDir $Rollback -Mode $Mode -DryRun:$DryRun
         }
+        if (-not $SkipTasks -and -not $TweakId) {
+            Restore-TaskState -BackupDir $Rollback -DryRun:$DryRun
+        }
         Write-Log -Level 'INFO' -Module 'Debloat' -Target $Rollback -Message 'Rollback complete.'
     }
     else {
@@ -126,6 +131,11 @@ try {
         if (-not $SkipServices) {
             $services = Select-ByPreset -Items (Get-ServiceConfig -Path (Join-Path $rootDir 'config/services.json')) -Preset $Preset
             Set-DebloatServices -Services $services -BackupDir $backupDir -Mode $Mode -ControlSet $controlSet -DryRun:$DryRun
+        }
+
+        if (-not $SkipTasks) {
+            $tasks = Select-ByPreset -Items (Get-TaskConfig -Path (Join-Path $rootDir 'config/tasks.json')) -Preset $Preset
+            Disable-DebloatTasks -Tasks $tasks -BackupDir $backupDir -Mode $Mode -DryRun:$DryRun
         }
 
         if ((-not $SkipEdge) -and ($RemoveEdge -or $Preset -in @('Aggressive', 'All'))) {

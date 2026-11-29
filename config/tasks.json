@@ -1,0 +1,144 @@
+{
+  "tasks": [
+    {
+      "taskPath": "\\Microsoft\\Windows\\Application Experience\\",
+      "taskName": "Microsoft Compatibility Appraiser",
+      "category": "Telemetry",
+      "risk": "Safe",
+      "description": "Collects program telemetry and sends compatibility diagnostics to Microsoft"
+    },
+    {
+      "taskPath": "\\Microsoft\\Windows\\Application Experience\\",
+      "taskName": "ProgramDataUpdater",
+      "category": "Telemetry",
+      "risk": "Safe",
+      "description": "Collects program telemetry information if opted into CEIP"
+    },
+    {
+      "taskPath": "\\Microsoft\\Windows\\Application Experience\\",
+      "taskName": "StartupAppTask",
+      "category": "Telemetry",
+      "risk": "Safe",
+      "description": "Scans startup entries and reports telemetry to Application Experience"
+    },
+    {
+      "taskPath": "\\Microsoft\\Windows\\Application Experience\\",
+      "taskName": "PcaPatchDbTask",
+      "category": "Telemetry",
+      "risk": "Safe",
+      "description": "Program Compatibility Assistant database updater"
+    },
+    {
+      "taskPath": "\\Microsoft\\Windows\\Autochk\\",
+      "taskName": "Proxy",
+      "category": "Telemetry",
+      "risk": "Safe",
+      "description": "Collects and uploads Autochk SQM telemetry data"
+    },
+    {
+      "taskPath": "\\Microsoft\\Windows\\Customer Experience Improvement Program\\",
+      "taskName": "Consolidator",
+      "category": "CEIP",
+      "risk": "Safe",
+      "description": "Consolidates and uploads Customer Experience Improvement Program data"
+    },
+    {
+      "taskPath": "\\Microsoft\\Windows\\Customer Experience Improvement Program\\",
+      "taskName": "UsbCeip",
+      "category": "CEIP",
+      "risk": "Safe",
+      "description": "Collects USB device statistics for Windows CEIP"
+    },
+    {
+      "taskPath": "\\Microsoft\\Windows\\Customer Experience Improvement Program\\",
+      "taskName": "KernelCeipTask",
+      "category": "CEIP",
+      "risk": "Safe",
+      "description": "Collects kernel-level diagnostics for CEIP"
+    },
+    {
+      "taskPath": "\\Microsoft\\Windows\\DiskDiagnostic\\",
+      "taskName": "Microsoft-Windows-DiskDiagnosticDataCollector",
+      "category": "Diagnostics",
+      "risk": "Safe",
+      "description": "Reports general disk and system telemetry to Microsoft"
+    },
+    {
+      "taskPath": "\\Microsoft\\Windows\\Feedback\\Siuf\\",
+      "taskName": "DmClient",
+      "category": "Feedback",
+      "risk": "Safe",
+      "description": "Windows Feedback Hub silent client prompt task"
+    },
+    {
+      "taskPath": "\\Microsoft\\Windows\\Feedback\\Siuf\\",
+      "taskName": "DmClientOnScenarioDownload",
+      "category": "Feedback",
+      "risk": "Safe",
+      "description": "Windows Feedback Hub scenario download prompt task"
+    },
+    {
+      "taskPath": "\\Microsoft\\Windows\\Windows Error Reporting\\",
+      "taskName": "QueueReporting",
+      "category": "Telemetry",
+      "risk": "Safe",
+      "description": "Uploads queued Windows Error Reporting telemetry"
+    },
+    {
+      "taskPath": "\\Microsoft\\Windows\\Maps\\",
+      "taskName": "MapsToastTask",
+      "category": "Bloatware",
+      "risk": "Moderate",
+      "description": "Background Windows Maps toast notifications"
+    },
+    {
+      "taskPath": "\\Microsoft\\Windows\\Maps\\",
+      "taskName": "MapsUpdateTask",
+      "category": "Bloatware",
+      "risk": "Moderate",
+      "description": "Background offline map update check"
+    },
+    {
+      "taskPath": "\\Microsoft\\Windows\\CloudExperienceHost\\",
+      "taskName": "CreateObjectTask",
+      "category": "Cloud",
+      "risk": "Moderate",
+      "description": "Cloud Experience Host background telemetry helper"
+    },
+    {
+      "taskPath": "\\Microsoft\\Windows\\Shell\\",
+      "taskName": "FamilySafetyMonitor",
+      "category": "Bloatware",
+      "risk": "Moderate",
+      "description": "Microsoft Family Safety background monitor"
+    },
+    {
+      "taskPath": "\\Microsoft\\Windows\\Shell\\",
+      "taskName": "FamilySafetyRefreshTask",
+      "category": "Bloatware",
+      "risk": "Moderate",
+      "description": "Microsoft Family Safety policy refresh"
+    },
+    {
+      "taskPath": "\\Microsoft\\Windows\\Location\\",
+      "taskName": "Notifications",
+      "category": "Privacy",
+      "risk": "Moderate",
+      "description": "Location access notification background task"
+    },
+    {
+      "taskPath": "\\Microsoft\\Windows\\Diagnosis\\",
+      "taskName": "Scheduled",
+      "category": "Diagnostics",
+      "risk": "Aggressive",
+      "description": "Scheduled Windows troubleshooting diagnostics"
+    },
+    {
+      "taskPath": "\\Microsoft\\Windows\\Power Efficiency Diagnostics\\",
+      "taskName": "AnalyzeSystem",
+      "category": "Diagnostics",
+      "risk": "Aggressive",
+      "description": "Background power efficiency diagnostic analyzer"
+    }
+  ]
+}

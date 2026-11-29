@@ -615,6 +615,138 @@
       "name": "MouseSpeed",
       "type": "String",
       "value": "0"
+    },
+    {
+      "id": "ai-disable-recall-enablement",
+      "category": "AI",
+      "risk": "Safe",
+      "description": "Disable Windows 11 25H2 Recall Feature Enablement (AllowRecallEnablement = 0)",
+      "hive": "HKLM",
+      "subkey": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI",
+      "name": "AllowRecallEnablement",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "id": "ai-disable-data-analysis-hkcu",
+      "category": "AI",
+      "risk": "Safe",
+      "description": "Disable Windows AI Data Analysis & Recall Snapshots (HKCU)",
+      "hive": "HKCU",
+      "subkey": "Software\\Policies\\Microsoft\\Windows\\WindowsAI",
+      "name": "DisableAIDataAnalysis",
+      "type": "DWord",
+      "value": 1
+    },
+    {
+      "id": "ai-turn-off-saving-snapshots-hklm",
+      "category": "AI",
+      "risk": "Safe",
+      "description": "Turn Off Recall Background Screen Snapshots (HKLM)",
+      "hive": "HKLM",
+      "subkey": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI",
+      "name": "TurnOffSavingSnapshots",
+      "type": "DWord",
+      "value": 1
+    },
+    {
+      "id": "ai-turn-off-saving-snapshots-hkcu",
+      "category": "AI",
+      "risk": "Safe",
+      "description": "Turn Off Recall Background Screen Snapshots (HKCU)",
+      "hive": "HKCU",
+      "subkey": "Software\\Policies\\Microsoft\\Windows\\WindowsAI",
+      "name": "TurnOffSavingSnapshots",
+      "type": "DWord",
+      "value": 1
+    },
+    {
+      "id": "ai-disable-click-to-do-hklm",
+      "category": "AI",
+      "risk": "Safe",
+      "description": "Disable Windows 11 25H2 Click to Do AI Overlay (HKLM)",
+      "hive": "HKLM",
+      "subkey": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI",
+      "name": "DisableClickToDo",
+      "type": "DWord",
+      "value": 1
+    },
+    {
+      "id": "ai-disable-click-to-do-hkcu",
+      "category": "AI",
+      "risk": "Safe",
+      "description": "Disable Windows 11 25H2 Click to Do AI Overlay (HKCU)",
+      "hive": "HKCU",
+      "subkey": "Software\\Policies\\Microsoft\\Windows\\WindowsAI",
+      "name": "DisableClickToDo",
+      "type": "DWord",
+      "value": 1
+    },
+    {
+      "id": "ai-disable-settings-agent",
+      "category": "AI",
+      "risk": "Moderate",
+      "description": "Disable Windows 11 25H2 Settings App AI Agent",
+      "hive": "HKLM",
+      "subkey": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI",
+      "name": "DisableSettingsAgent",
+      "type": "DWord",
+      "value": 1
+    },
+    {
+      "id": "ai-disable-paint-cocreator",
+      "category": "AI",
+      "risk": "Moderate",
+      "description": "Disable Paint AI Cocreator",
+      "hive": "HKLM",
+      "subkey": "SOFTWARE\\Policies\\Microsoft\\Windows\\Paint",
+      "name": "DisableCocreator",
+      "type": "DWord",
+      "value": 1
+    },
+    {
+      "id": "ai-disable-paint-generative-fill",
+      "category": "AI",
+      "risk": "Moderate",
+      "description": "Disable Paint AI Generative Fill",
+      "hive": "HKLM",
+      "subkey": "SOFTWARE\\Policies\\Microsoft\\Windows\\Paint",
+      "name": "DisableGenerativeFill",
+      "type": "DWord",
+      "value": 1
+    },
+    {
+      "id": "ai-disable-paint-image-creator",
+      "category": "AI",
+      "risk": "Moderate",
+      "description": "Disable Paint AI Image Creator",
+      "hive": "HKLM",
+      "subkey": "SOFTWARE\\Policies\\Microsoft\\Windows\\Paint",
+      "name": "DisableImageCreator",
+      "type": "DWord",
+      "value": 1
+    },
+    {
+      "id": "ai-disable-notepad-ai",
+      "category": "AI",
+      "risk": "Moderate",
+      "description": "Disable Notepad AI Rewrite & Summarize Features",
+      "hive": "HKLM",
+      "subkey": "SOFTWARE\\Policies\\Microsoft\\WindowsNotepad",
+      "name": "DisableAIFeatures",
+      "type": "DWord",
+      "value": 1
+    },
+    {
+      "id": "ai-disable-edge-sidebar",
+      "category": "AI",
+      "risk": "Moderate",
+      "description": "Disable Edge Copilot Sidebar & Page Context Sharing",
+      "hive": "HKLM",
+      "subkey": "SOFTWARE\\Policies\\Microsoft\\Edge",
+      "name": "HubsSidebarEnabled",
+      "type": "DWord",
+      "value": 0
     }
   ]
 }

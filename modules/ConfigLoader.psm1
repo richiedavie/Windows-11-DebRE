@@ -105,4 +105,13 @@ function Get-ServiceConfig {
     return Read-ValidatedJson -Path $Path -RootProperty 'services' -RequiredFields @('name', 'targetStartType', 'offlineStartValue', 'risk')
 }
 
-Export-ModuleMember -Function Get-AppConfig, Get-TweakConfig, Get-ServiceConfig, Select-ByPreset
+function Get-TaskConfig {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string]$Path
+    )
+    return Read-ValidatedJson -Path $Path -RootProperty 'tasks' -RequiredFields @('taskPath', 'taskName', 'risk')
+}
+
+Export-ModuleMember -Function Get-AppConfig, Get-TweakConfig, Get-ServiceConfig, Get-TaskConfig, Select-ByPreset

@@ -13,6 +13,8 @@ if ($IsLinux -or $IsMacOS) {
         'Checkpoint-Computer',
         'Enable-ComputerRestore',
         'Get-ScheduledTask',
+        'Disable-ScheduledTask',
+        'Enable-ScheduledTask',
         'Unregister-ScheduledTask',
         'reg.exe',
         'taskkill.exe',

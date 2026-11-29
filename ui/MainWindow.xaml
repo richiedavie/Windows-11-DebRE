@@ -203,6 +203,7 @@
                     <Button x:Name="NavPrivacy" Content="Privacy &amp; Telemetry" Style="{StaticResource NavButton}" />
                     <Button x:Name="NavCopilotEdge" Content="AI, Copilot &amp; Edge" Style="{StaticResource NavButton}" />
                     <Button x:Name="NavServices" Content="Background Services" Style="{StaticResource NavButton}" />
+                    <Button x:Name="NavTasks" Content="Scheduled Tasks" Style="{StaticResource NavButton}" />
                     <Button x:Name="NavOffline" Content="Offline ISO / WIM" Style="{StaticResource NavButton}" />
                     <Button x:Name="NavRollback" Content="Backup &amp; Rollback" Style="{StaticResource NavButton}" />
                 </StackPanel>
@@ -445,6 +446,59 @@
                                                 <TextBlock Text="{Binding Risk}" FontSize="11" FontWeight="Bold" Foreground="#0F1117" />
                                             </Border>
                                             <TextBlock Text="{Binding StatusText}" FontSize="11.5" Foreground="#38BDF8" MinWidth="130" TextAlignment="Right" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+
+                <!-- PANEL 5B: SCHEDULED TASKS -->
+                <Grid x:Name="PanelTasks" Grid.Row="1" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" Text="Telemetry Scheduled Tasks" FontSize="22" FontWeight="Bold" Margin="0,0,0,12" />
+                    <Grid Grid.Row="1" Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="150" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Search:" Foreground="#8B949E" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBox x:Name="TxtSearchTasks" Grid.Column="1" Style="{StaticResource DarkTextBox}" />
+                        <ComboBox x:Name="CmbRiskTasks" Grid.Column="2" Style="{StaticResource DarkComboBox}" Margin="10,0,0,0" SelectedIndex="0">
+                            <ComboBoxItem Content="All Risks" />
+                            <ComboBoxItem Content="Safe" />
+                            <ComboBoxItem Content="Moderate" />
+                            <ComboBoxItem Content="Aggressive" />
+                        </ComboBox>
+                    </Grid>
+
+                    <ListBox x:Name="ListTasks" Grid.Row="2" Style="{StaticResource DarkListBox}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border BorderBrush="#2A313C" BorderThickness="0,0,0,1" Padding="10,8">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="#F0F6FC" />
+                                            <TextBlock Text="{Binding Description}" FontSize="11.5" Foreground="#8B949E" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border Background="{Binding RiskBrush}" CornerRadius="10" Padding="8,2" Margin="0,0,8,0">
+                                                <TextBlock Text="{Binding Risk}" FontSize="11" FontWeight="Bold" Foreground="#0F1117" />
+                                            </Border>
+                                            <TextBlock Text="{Binding StatusText}" FontSize="11.5" Foreground="#38BDF8" MinWidth="100" TextAlignment="Right" />
                                         </StackPanel>
                                     </Grid>
                                 </Border>
