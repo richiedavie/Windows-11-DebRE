@@ -23,7 +23,8 @@ param(
     [switch]$SkipTweaks,
     [switch]$SkipServices,
     [switch]$RemoveEdge,
-    [switch]$SkipEdge
+    [switch]$SkipEdge,
+    [switch]$GUI
 )
 
 $ErrorActionPreference = 'Stop'
@@ -36,6 +37,13 @@ Import-Module (Join-Path $rootDir 'modules/AppRemover.psm1') -Force
 Import-Module (Join-Path $rootDir 'modules/RegistryTweaker.psm1') -Force
 Import-Module (Join-Path $rootDir 'modules/ServiceManager.psm1') -Force
 Import-Module (Join-Path $rootDir 'modules/EdgeRemover.psm1') -Force
+Import-Module (Join-Path $rootDir 'modules/GuiController.psm1') -Force
+
+$isWindowsHost = ($PSVersionTable.PSVersion.Major -lt 6 -or $IsWindows)
+if ($GUI -or ($PSBoundParameters.Count -eq 0 -and $isWindowsHost)) {
+    Show-DebloatGui -RootDir $rootDir
+    return
+}
 
 $timestamp = (Get-Date).ToString('yyyyMMdd-HHmmss')
 $backupDir = Join-Path $rootDir "backups/$timestamp"
