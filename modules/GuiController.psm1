@@ -513,38 +513,43 @@ function Show-DebloatGui {
     $timer = New-Object System.Windows.Threading.DispatcherTimer
     $timer.Interval = [TimeSpan]::FromMilliseconds(100)
     $timer.Add_Tick({
-        while ($syncState.LogQueue.Count -gt 0) {
-            $entry = $syncState.LogQueue.Dequeue()
-            $consoleLogs.Add($entry)
-            $ctrl['ListConsoleLogs'].ScrollIntoView($entry)
-        }
-        $ctrl['ExecutionProgress'].Value = $syncState.ProgressPercent
-        $ctrl['TxtProgressStatus'].Text = $syncState.CurrentStep
+        try {
+            while ($syncState.LogQueue.Count -gt 0) {
+                $entry = $syncState.LogQueue.Dequeue()
+                $consoleLogs.Add($entry)
+                $ctrl['ListConsoleLogs'].ScrollIntoView($entry)
+            }
+            $ctrl['ExecutionProgress'].Value = $syncState.ProgressPercent
+            $ctrl['TxtProgressStatus'].Text = $syncState.CurrentStep
 
-        if (-not $syncState.IsRunning -and -not $ctrl['BtnApplyChanges'].IsEnabled) {
-            $ctrl['BtnScanSystem'].IsEnabled = $true
-            $ctrl['BtnPreviewDryRun'].IsEnabled = $true
-            $ctrl['BtnApplyChanges'].IsEnabled = $true
-            & $refreshSnapshots
-            if ($syncState.ErrorCount -gt 0) {
-                $ctrl['TxtErrorBannerMsg'].Text = "$($syncState.ErrorCount) error(s) logged in $($syncState.LogDir)."
-                $ctrl['ErrorAlertBanner'].Visibility = 'Visible'
+            if (-not $syncState.IsRunning -and -not $ctrl['BtnApplyChanges'].IsEnabled) {
+                $ctrl['BtnScanSystem'].IsEnabled = $true
+                $ctrl['BtnPreviewDryRun'].IsEnabled = $true
+                $ctrl['BtnApplyChanges'].IsEnabled = $true
+                & $refreshSnapshots
+                if ($syncState.ErrorCount -gt 0) {
+                    $ctrl['TxtErrorBannerMsg'].Text = "$($syncState.ErrorCount) error(s) logged in $($syncState.LogDir)."
+                    $ctrl['ErrorAlertBanner'].Visibility = 'Visible'
+                }
+                if ($null -ne $syncState.ScanResults) {
+                    $res = $syncState.ScanResults
+                    $syncState.ScanResults = $null
+                    foreach ($a in $vm.Apps) {
+                        $matched = @($res.InstalledAppx | Where-Object { $_ -like $a.Name })
+                        $a.StatusText = if ($matched.Count -gt 0) { 'Installed' } else { 'Removed' }
+                    }
+                    foreach ($t in $vm.Tweaks) {
+                        if ($res.AppliedTweaks -contains $t.Id) { $t.StatusText = 'Applied' } else { $t.StatusText = 'Default' }
+                    }
+                    foreach ($s in $vm.Services) {
+                        if ($res.Services.ContainsKey($s.Name)) { $s.StatusText = "$($res.Services[$s.Name]) -> $($s.Raw.targetStartType)" }
+                    }
+                    & $refreshLists
+                }
             }
-            if ($null -ne $syncState.ScanResults) {
-                $res = $syncState.ScanResults
-                $syncState.ScanResults = $null
-                foreach ($a in $vm.Apps) {
-                    $matched = @($res.InstalledAppx | Where-Object { $_ -like $a.Name })
-                    $a.StatusText = if ($matched.Count -gt 0) { 'Installed' } else { 'Removed' }
-                }
-                foreach ($t in $vm.Tweaks) {
-                    if ($res.AppliedTweaks -contains $t.Id) { $t.StatusText = 'Applied' } else { $t.StatusText = 'Default' }
-                }
-                foreach ($s in $vm.Services) {
-                    if ($res.Services.ContainsKey($s.Name)) { $s.StatusText = "$($res.Services[$s.Name]) -> $($s.Raw.targetStartType)" }
-                }
-                & $refreshLists
-            }
+        }
+        catch {
+            $consoleLogs.Add([PSCustomObject]@{ Line = "[WARN] UI refresh error: $($_.Exception.Message)"; Color = '#F59E0B' })
         }
     })
     $timer.Start()
