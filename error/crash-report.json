@@ -1,0 +1,25 @@
+{
+  "timestamp": "2026-11-29T18:52:29.2971218+07:00",
+  "osVersion": "Unix 7.1.5.1",
+  "osPlatform": "Unix",
+  "powershellEdition": "Core",
+  "powershellVersion": "7.6.3",
+  "mode": "Live",
+  "preset": "Balanced",
+  "arguments": {
+    "Preset": "Balanced",
+    "Mode": "Live"
+  },
+  "exceptionType": "System.InvalidOperationException",
+  "message": "Failed to apply tweak disable-telemetry",
+  "innerExceptions": [
+    {
+      "type": "System.UnauthorizedAccessException",
+      "message": "Access to the registry key is denied."
+    }
+  ],
+  "scriptStackTrace": "at <ScriptBlock>, <No file>: line 8",
+  "stackTrace": null,
+  "errorsJsonlPath": "/home/richie/Documents/VisualStudioBase/Windows11-debre/logs/sample-crash/errors.jsonl",
+  "logFilePath": "/home/richie/Documents/VisualStudioBase/Windows11-debre/logs/sample-crash/debloat.log"
+}
