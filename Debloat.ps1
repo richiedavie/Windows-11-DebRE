@@ -36,7 +36,7 @@ if ($isWindowsHost -and -not $NoElevate -and -not $DryRun) {
     $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
     if (-not $isAdmin) {
         $psExe = if ($PSVersionTable.PSVersion.Major -ge 6) { 'pwsh.exe' } else { 'powershell.exe' }
-        $argList = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"")
+        $argList = @('-NoExit', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"")
         foreach ($kv in $PSBoundParameters.GetEnumerator()) {
             if ($kv.Value -is [switch]) {
                 if ($kv.Value.IsPresent) { $argList += "-$($kv.Key)" }
@@ -46,7 +46,7 @@ if ($isWindowsHost -and -not $NoElevate -and -not $DryRun) {
             }
         }
         Write-Host '[INFO] Administrator privileges required. Requesting UAC elevation...' -ForegroundColor Cyan
-        Start-Process -FilePath $psExe -ArgumentList $argList -Verb RunAs
+        Start-Process -FilePath $psExe -ArgumentList $argList -WorkingDirectory $rootDir -Verb RunAs
         return
     }
 }
