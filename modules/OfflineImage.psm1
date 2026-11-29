@@ -2,7 +2,9 @@ function Get-OfflineControlSet {
     [CmdletBinding()]
     param()
 
-    $output = & reg.exe query 'HKLM\OFFLINE_SYSTEM\Select' /v Current 2>$null
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try { $output = & reg.exe query 'HKLM\OFFLINE_SYSTEM\Select' /v Current 2>$null } finally { $ErrorActionPreference = $prevEap }
     if ($LASTEXITCODE -eq 0 -and $output) {
         foreach ($line in $output) {
             if ($line -match 'Current\s+REG_DWORD\s+0x([0-9a-fA-F]+)') {
@@ -89,7 +91,9 @@ function Dismount-OfflineWindowsImage {
     foreach ($hiveName in @('HKLM\OFFLINE_SOFTWARE', 'HKLM\OFFLINE_SYSTEM', 'HKU\OFFLINE_DEFAULT')) {
         $unloaded = $false
         for ($attempt = 1; $attempt -le 3; $attempt++) {
-            & reg.exe unload $hiveName 2>$null | Out-Null
+            $prevEap = $ErrorActionPreference
+            $ErrorActionPreference = 'Continue'
+            try { & reg.exe unload $hiveName 2>$null | Out-Null } finally { $ErrorActionPreference = $prevEap }
             if ($LASTEXITCODE -eq 0) {
                 $unloaded = $true
                 break

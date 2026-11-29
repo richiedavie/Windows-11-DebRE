@@ -1,8 +1,8 @@
 BeforeAll {
     . (Join-Path $PSScriptRoot 'TestHelpers.ps1')
     $root = Split-Path -Path $PSScriptRoot -Parent
-    Import-Module (Join-Path $root 'modules/Logger.psm1') -Force
-    Import-Module (Join-Path $root 'modules/ServiceManager.psm1') -Force
+    Import-Module (Join-Path $root 'modules/Logger.psm1') -Force -DisableNameChecking
+    Import-Module (Join-Path $root 'modules/ServiceManager.psm1') -Force -DisableNameChecking
 }
 
 Describe 'ServiceManager' {
@@ -47,5 +47,22 @@ Describe 'ServiceManager' {
         finally {
             Remove-Item -Path $tmpDir -Recurse -Force -ErrorAction SilentlyContinue
         }
+    }
+
+    It 'auto-enables VSS/swprv and Enable-ComputerRestore before Checkpoint-Computer' {
+        Mock -ModuleName ServiceManager Get-Service {
+            param($Name)
+            [PSCustomObject]@{ Name = $Name; StartType = 'Disabled' }
+        }
+        Mock -ModuleName ServiceManager Set-Service {}
+        Mock -ModuleName ServiceManager Start-Service {}
+        Mock -ModuleName ServiceManager Enable-ComputerRestore {}
+        Mock -ModuleName ServiceManager Checkpoint-Computer {}
+
+        Invoke-SystemRestoreCheckpoint -Description 'TestRestore'
+
+        Should -Invoke -ModuleName ServiceManager Set-Service -Times 3 -Exactly
+        Should -Invoke -ModuleName ServiceManager Enable-ComputerRestore -Times 1 -Exactly
+        Should -Invoke -ModuleName ServiceManager Checkpoint-Computer -Times 1 -Exactly
     }
 }

@@ -631,20 +631,9 @@ function Show-DebloatGui {
                     if (-not $plan.DryRun) { $controlSet = Get-OfflineControlSet }
                 }
                 elseif ($plan.CreateRestorePoint) {
-                    $SyncState.CurrentStep = 'Creating System Restore Point...'
+                    $SyncState.CurrentStep = 'Enabling System Protection & creating Restore Point...'
                     $SyncState.ProgressPercent = 15
-                    if ($plan.DryRun) {
-                        Write-Log -Level 'DRY-RUN' -Module 'GUI' -Target 'Checkpoint-Computer' -Message "Would create System Restore Point 'Windows11-debre'."
-                    }
-                    else {
-                        try {
-                            Checkpoint-Computer -Description 'Windows11-debre' -RestorePointType 'MODIFY_SETTINGS' -ErrorAction Stop
-                            Write-Log -Level 'INFO' -Module 'GUI' -Target 'Checkpoint-Computer' -Message "Created System Restore Point 'Windows11-debre'."
-                        }
-                        catch {
-                            Write-Log -Level 'WARN' -Module 'GUI' -Target 'Checkpoint-Computer' -Message "Could not create Restore Point: $($_.Exception.Message)"
-                        }
-                    }
+                    Invoke-SystemRestoreCheckpoint -Description 'Windows11-debre' -DryRun:$plan.DryRun
                 }
 
                 $SyncState.CurrentStep = "Processing $($plan.Apps.Count) Appx package(s)..."
@@ -663,6 +652,10 @@ function Show-DebloatGui {
                     $SyncState.CurrentStep = 'Removing Microsoft Edge...'
                     $SyncState.ProgressPercent = 90
                     Remove-MicrosoftEdge -Mode $plan.Mode -MountPath $plan.MountPath -DryRun:$plan.DryRun
+                }
+
+                if ($plan.Mode -eq 'Live' -and -not $plan.DryRun) {
+                    Stop-Process -Name 'StartMenuExperienceHost' -Force -ErrorAction SilentlyContinue
                 }
 
                 $SyncState.ProgressPercent = 100

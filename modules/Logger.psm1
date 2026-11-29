@@ -232,6 +232,22 @@ function Write-CrashReport {
     return $OutputPath
 }
 
+function Invoke-NativeCommand {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [scriptblock]$Command
+    )
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        & $Command 2>$null
+    }
+    finally {
+        $ErrorActionPreference = $prevEap
+    }
+}
+
 Set-Alias -Name Write-DebloatLog -Value Write-Log
 
-Export-ModuleMember -Function Set-LogSink, Initialize-Logger, Stop-LoggerTranscript, Get-LogStats, Write-Log, Write-CrashReport -Alias Write-DebloatLog
+Export-ModuleMember -Function Set-LogSink, Initialize-Logger, Stop-LoggerTranscript, Get-LogStats, Write-Log, Write-CrashReport, Invoke-NativeCommand -Alias Write-DebloatLog

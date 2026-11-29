@@ -59,7 +59,9 @@ function Set-DebloatServices {
         foreach ($svc in $Services) {
             try {
                 $svcKey = "HKLM\OFFLINE_SYSTEM\$ControlSet\Services\$($svc.name)"
-                $queryOut = & reg.exe query $svcKey /v Start 2>$null
+                $prevEap = $ErrorActionPreference
+                $ErrorActionPreference = 'Continue'
+                try { $queryOut = & reg.exe query $svcKey /v Start 2>$null } finally { $ErrorActionPreference = $prevEap }
                 if ($LASTEXITCODE -ne 0) {
                     Write-Log -Level 'WARN' -Module 'ServiceManager' -Target $svc.name -Message "Offline service key not found: $svcKey"
                     continue
@@ -144,4 +146,55 @@ function Restore-ServiceState {
     }
 }
 
-Export-ModuleMember -Function Set-DebloatServices, Restore-ServiceState
+function Invoke-SystemRestoreCheckpoint {
+    [CmdletBinding()]
+    param(
+        [string]$Description = 'Windows11-debre',
+        [switch]$DryRun
+    )
+
+    if ($DryRun) {
+        Write-Log -Level 'DRY-RUN' -Module 'SystemRestore' -Target $Description -Message "Would auto-enable System Protection (VSS/swprv + Enable-ComputerRestore) and create Restore Point '$Description'."
+        return
+    }
+
+    try {
+        $sysDrive = if ($env:SystemDrive) { $env:SystemDrive } else { 'C:' }
+
+        # 1. Ensure VSS and swprv services are not Disabled
+        foreach ($svcName in @('VSS', 'swprv', 'SDRSVC')) {
+            $svc = Get-Service -Name $svcName -ErrorAction SilentlyContinue
+            if ($svc -and $svc.StartType -eq 'Disabled') {
+                Set-Service -Name $svcName -StartupType Manual -ErrorAction SilentlyContinue
+                Write-Log -Level 'INFO' -Module 'SystemRestore' -Target $svcName -Message "Enabled required restore service '$svcName' (StartupType -> Manual)."
+            }
+        }
+        Start-Service -Name 'VSS' -ErrorAction SilentlyContinue
+
+        # 2. Remove Group Policy System Restore blocks if present
+        $srPolicyKey = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\SystemRestore'
+        if (Test-Path -Path $srPolicyKey) {
+            Remove-ItemProperty -Path $srPolicyKey -Name 'DisableSR' -Force -ErrorAction SilentlyContinue
+            Remove-ItemProperty -Path $srPolicyKey -Name 'DisableConfig' -Force -ErrorAction SilentlyContinue
+        }
+
+        # 3. Automatically enable System Protection on the OS drive
+        Enable-ComputerRestore -Drive "$sysDrive\" -ErrorAction Stop
+        Write-Log -Level 'INFO' -Module 'SystemRestore' -Target "$sysDrive\" -Message "Verified/enabled System Protection on $sysDrive\."
+
+        # 4. Allow multiple restore points within 24 hours (bypass 1440-minute default throttle)
+        $srKey = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore'
+        if (Test-Path -Path $srKey) {
+            Set-ItemProperty -Path $srKey -Name 'SystemRestorePointCreationFrequency' -Value 0 -Type DWord -Force -ErrorAction SilentlyContinue
+        }
+
+        # 5. Create the System Restore Point
+        Checkpoint-Computer -Description $Description -RestorePointType 'MODIFY_SETTINGS' -ErrorAction Stop
+        Write-Log -Level 'INFO' -Module 'SystemRestore' -Target $Description -Message "Created System Restore Point '$Description'."
+    }
+    catch {
+        Write-Log -Level 'WARN' -Module 'SystemRestore' -Target $Description -Message "Could not create System Restore Point: $($_.Exception.Message)"
+    }
+}
+
+Export-ModuleMember -Function Set-DebloatServices, Restore-ServiceState, Invoke-SystemRestoreCheckpoint

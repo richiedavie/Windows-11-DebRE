@@ -23,6 +23,61 @@
       "value": 0
     },
     {
+      "id": "disable-consumer-features",
+      "category": "Bloatware",
+      "risk": "Safe",
+      "description": "Block Windows Consumer Features & Promoted App Auto-Installs",
+      "hive": "HKLM",
+      "subkey": "SOFTWARE\\Policies\\Microsoft\\Windows\\CloudContent",
+      "name": "DisableWindowsConsumerFeatures",
+      "type": "DWord",
+      "value": 1
+    },
+    {
+      "id": "disable-silent-app-installs",
+      "category": "Bloatware",
+      "risk": "Safe",
+      "description": "Disable Silent Background Store Bloatware Installs",
+      "hive": "HKCU",
+      "subkey": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+      "name": "SilentInstalledAppsEnabled",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "id": "disable-oem-preinstalled-apps",
+      "category": "Bloatware",
+      "risk": "Safe",
+      "description": "Disable OEM Preinstalled Bloatware Stubs",
+      "hive": "HKCU",
+      "subkey": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+      "name": "OemPreInstalledAppsEnabled",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "id": "disable-preinstalled-apps",
+      "category": "Bloatware",
+      "risk": "Safe",
+      "description": "Disable Microsoft Preinstalled App Stubs",
+      "hive": "HKCU",
+      "subkey": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+      "name": "PreInstalledAppsEnabled",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "id": "disable-start-suggestions",
+      "category": "Bloatware",
+      "risk": "Safe",
+      "description": "Disable Start Menu Promoted App Suggestions",
+      "hive": "HKCU",
+      "subkey": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+      "name": "SubscribedContent-338388Enabled",
+      "type": "DWord",
+      "value": 0
+    },
+    {
       "id": "disable-bing-search",
       "category": "Search",
       "risk": "Moderate",
@@ -120,6 +175,28 @@
       "name": "AllowNewsAndInterests",
       "type": "DWord",
       "value": 0
+    },
+    {
+      "id": "clear-start-pinned-stubs",
+      "category": "UI",
+      "risk": "Aggressive",
+      "description": "Clear Start Menu Pinned Bloatware Stubs (WhatsApp, LinkedIn, Adobe Express, Edge)",
+      "hive": "HKLM",
+      "subkey": "SOFTWARE\\Microsoft\\PolicyManager\\current\\device\\Start",
+      "name": "ConfigureStartPins",
+      "type": "String",
+      "value": "{\"pinnedList\":[]}"
+    },
+    {
+      "id": "clear-start-pinned-stubs-provider",
+      "category": "UI",
+      "risk": "Aggressive",
+      "description": "Enable ConfigureStartPins Policy Provider",
+      "hive": "HKLM",
+      "subkey": "SOFTWARE\\Microsoft\\PolicyManager\\current\\device\\Start",
+      "name": "ConfigureStartPins_ProviderSet",
+      "type": "DWord",
+      "value": 1
     },
     {
       "id": "edgeupdate-no-chromium",

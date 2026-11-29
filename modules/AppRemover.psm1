@@ -49,19 +49,24 @@ function Remove-DebloatApps {
         throw "MountPath is required when Mode is 'Offline'."
     }
 
+    $userSid = $null
+    if (-not $DryRun -and $Mode -eq 'Live') {
+        try { $userSid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value } catch {}
+    }
+
     foreach ($app in $Apps) {
         $appName = $app.name
         if (Test-ProtectedPackage -PackageName $appName) {
-            Write-DebloatLog -Level 'WARN' -Message "Skipping protected dependency package: $appName"
+            Write-Log -Level 'WARN' -Module 'AppRemover' -Target $appName -Message "Skipping protected dependency package: $appName"
             continue
         }
 
         if ($DryRun) {
             if ($Mode -eq 'Live') {
-                Write-DebloatLog -Level 'DRY-RUN' -Message "Would remove provisioned and AllUsers Appx package: $appName"
+                Write-Log -Level 'DRY-RUN' -Module 'AppRemover' -Target $appName -Message "Would remove provisioned and AllUsers Appx package: $appName"
             }
             else {
-                Write-DebloatLog -Level 'DRY-RUN' -Message "Would remove offline provisioned Appx package from '$MountPath': $appName"
+                Write-Log -Level 'DRY-RUN' -Module 'AppRemover' -Target $appName -Message "Would remove offline provisioned Appx package from '$MountPath': $appName"
             }
             continue
         }
@@ -75,7 +80,7 @@ function Remove-DebloatApps {
                         Write-Log -Level 'WARN' -Module 'AppRemover' -Target $pkg.DisplayName -Message "Skipping protected provisioned package matched by wildcard: $($pkg.DisplayName)"
                         continue
                     }
-                    $pkg | Remove-AppxProvisionedPackage -Online -ErrorAction Stop | Out-Null
+                    $pkg | Remove-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue | Out-Null
                     Write-Log -Level 'INFO' -Module 'AppRemover' -Target $pkg.DisplayName -Message "Removed provisioned package: $($pkg.DisplayName)"
                 }
 
@@ -86,7 +91,25 @@ function Remove-DebloatApps {
                         Write-Log -Level 'WARN' -Module 'AppRemover' -Target $pkg.Name -Message "Skipping protected installed package matched by wildcard: $($pkg.Name)"
                         continue
                     }
-                    $pkg | Remove-AppxPackage -AllUsers -ErrorAction Stop | Out-Null
+
+                    # Unlock NonRemovable 24H2 bloatware (e.g. WebExperience / GameAssist / DevHome) via EndOfLife & Deprovisioned keys
+                    if ($pkg.NonRemovable -and $pkg.PackageFullName) {
+                        New-Item -Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Appx\AppxAllUserStore\EndOfLife\S-1-5-18\$($pkg.PackageFullName)" -Force -ErrorAction SilentlyContinue | Out-Null
+                        if ($userSid) {
+                            New-Item -Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Appx\AppxAllUserStore\EndOfLife\$userSid\$($pkg.PackageFullName)" -Force -ErrorAction SilentlyContinue | Out-Null
+                        }
+                        if ($pkg.PackageFamilyName) {
+                            New-Item -Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Appx\AppxAllUserStore\Deprovisioned\$($pkg.PackageFamilyName)" -Force -ErrorAction SilentlyContinue | Out-Null
+                        }
+                    }
+
+                    if ($pkg.PackageFullName) {
+                        Remove-AppxPackage -Package $pkg.PackageFullName -ErrorAction SilentlyContinue | Out-Null
+                        Remove-AppxPackage -Package $pkg.PackageFullName -AllUsers -ErrorAction Stop | Out-Null
+                    }
+                    else {
+                        $pkg | Remove-AppxPackage -AllUsers -ErrorAction Stop | Out-Null
+                    }
                     Write-Log -Level 'INFO' -Module 'AppRemover' -Target $pkg.Name -Message "Removed AllUsers package: $($pkg.Name)"
                 }
             }

@@ -90,18 +90,7 @@ try {
             }
         }
         elseif (-not $SkipRestorePoint) {
-            if ($DryRun) {
-                Write-Log -Level 'DRY-RUN' -Module 'Debloat' -Target 'Checkpoint-Computer' -Message "Would create System Restore Point 'Windows11-debre'."
-            }
-            else {
-                try {
-                    Checkpoint-Computer -Description 'Windows11-debre' -RestorePointType 'MODIFY_SETTINGS' -ErrorAction Stop
-                    Write-Log -Level 'INFO' -Module 'Debloat' -Target 'Checkpoint-Computer' -Message "Created System Restore Point 'Windows11-debre'."
-                }
-                catch {
-                    Write-Log -Level 'WARN' -Module 'Debloat' -Target 'Checkpoint-Computer' -Message "Could not create System Restore Point (System Protection may be disabled): $($_.Exception.Message)"
-                }
-            }
+            Invoke-SystemRestoreCheckpoint -Description 'Windows11-debre' -DryRun:$DryRun
         }
 
         if (-not $SkipApps) {
@@ -121,6 +110,10 @@ try {
 
         if ((-not $SkipEdge) -and ($RemoveEdge -or $Preset -in @('Aggressive', 'All'))) {
             Remove-MicrosoftEdge -Mode $Mode -MountPath $MountPath -DryRun:$DryRun
+        }
+
+        if ($Mode -eq 'Live' -and -not $DryRun) {
+            Stop-Process -Name 'StartMenuExperienceHost' -Force -ErrorAction SilentlyContinue
         }
 
         Write-Log -Level 'INFO' -Module 'Debloat' -Target $Preset -Message "Debloat run completed successfully (Preset: $Preset)."

@@ -85,18 +85,25 @@ function Get-RegExeValueState {
         [string]$ValueName
     )
 
-    & reg.exe query $RegExePath 2>$null | Out-Null
-    $keyExisted = ($LASTEXITCODE -eq 0)
-    if (-not $keyExisted) {
-        return @{
-            keyExisted    = $false
-            valueExisted  = $false
-            originalType  = $null
-            originalValue = $null
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        & reg.exe query $RegExePath 2>$null | Out-Null
+        $keyExisted = ($LASTEXITCODE -eq 0)
+        if (-not $keyExisted) {
+            return @{
+                keyExisted    = $false
+                valueExisted  = $false
+                originalType  = $null
+                originalValue = $null
+            }
         }
-    }
 
-    $valOutput = & reg.exe query $RegExePath /v $ValueName 2>$null
+        $valOutput = & reg.exe query $RegExePath /v $ValueName 2>$null
+    }
+    finally {
+        $ErrorActionPreference = $prevEap
+    }
     if ($LASTEXITCODE -ne 0 -or -not $valOutput) {
         return @{
             keyExisted    = $true

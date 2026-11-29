@@ -13,28 +13,58 @@
       "description": "MSN Weather"
     },
     {
-      "name": "Microsoft.GamingApp",
-      "category": "Xbox",
-      "risk": "Moderate",
-      "description": "Xbox App"
+      "name": "Microsoft.BingSearch*",
+      "category": "Bloatware",
+      "risk": "Safe",
+      "description": "Microsoft Bing Search App"
     },
     {
-      "name": "Microsoft.GetHelp",
-      "category": "Support",
-      "risk": "Moderate",
-      "description": "Microsoft Get Help"
+      "name": "Microsoft.BingFinance",
+      "category": "Bloatware",
+      "risk": "Safe",
+      "description": "MSN Money / Finance"
+    },
+    {
+      "name": "Microsoft.BingSports",
+      "category": "Bloatware",
+      "risk": "Safe",
+      "description": "MSN Sports"
+    },
+    {
+      "name": "Microsoft.OutlookForWindows*",
+      "category": "Bloatware",
+      "risk": "Safe",
+      "description": "New Outlook for Windows"
+    },
+    {
+      "name": "*LinkedIn*",
+      "category": "Bloatware",
+      "risk": "Safe",
+      "description": "LinkedIn for Windows"
+    },
+    {
+      "name": "*AdobeExpress*",
+      "category": "Bloatware",
+      "risk": "Safe",
+      "description": "Adobe Express Preinstalled Stub"
+    },
+    {
+      "name": "Clipchamp.Clipchamp",
+      "category": "Media",
+      "risk": "Safe",
+      "description": "Clipchamp Video Editor"
     },
     {
       "name": "Microsoft.Getstarted",
       "category": "Onboarding",
       "risk": "Safe",
-      "description": "Microsoft Tips"
+      "description": "Microsoft Tips / Get Started"
     },
     {
       "name": "Microsoft.MicrosoftOfficeHub",
       "category": "Productivity",
       "risk": "Safe",
-      "description": "Office Hub"
+      "description": "Microsoft 365 / Office Hub"
     },
     {
       "name": "Microsoft.MicrosoftSolitaireCollection",
@@ -49,58 +79,34 @@
       "description": "Microsoft People"
     },
     {
-      "name": "Microsoft.PowerAutomateDesktop",
-      "category": "Productivity",
-      "risk": "Moderate",
-      "description": "Power Automate Desktop"
-    },
-    {
-      "name": "Microsoft.Todos",
-      "category": "Productivity",
-      "risk": "Moderate",
-      "description": "Microsoft To Do"
-    },
-    {
       "name": "Microsoft.WindowsFeedbackHub",
       "category": "Telemetry",
       "risk": "Safe",
       "description": "Feedback Hub"
     },
     {
-      "name": "Microsoft.Xbox.TCUI",
+      "name": "Microsoft.WindowsMaps",
+      "category": "Bloatware",
+      "risk": "Safe",
+      "description": "Windows Maps"
+    },
+    {
+      "name": "Microsoft.549981C3F5F10",
+      "category": "AI",
+      "risk": "Safe",
+      "description": "Cortana"
+    },
+    {
+      "name": "MicrosoftCorporationII.MicrosoftFamily",
+      "category": "Bloatware",
+      "risk": "Safe",
+      "description": "Microsoft Family Safety"
+    },
+    {
+      "name": "Microsoft.Edge.GameAssist*",
       "category": "Xbox",
-      "risk": "Aggressive",
-      "description": "Xbox TCUI"
-    },
-    {
-      "name": "Microsoft.XboxGamingOverlay",
-      "category": "Xbox",
-      "risk": "Moderate",
-      "description": "Xbox Game Bar"
-    },
-    {
-      "name": "Microsoft.YourPhone",
-      "category": "Integration",
-      "risk": "Moderate",
-      "description": "Phone Link"
-    },
-    {
-      "name": "Microsoft.ZuneMusic",
-      "category": "Media",
       "risk": "Safe",
-      "description": "Windows Media Player / Groove Music"
-    },
-    {
-      "name": "Microsoft.ZuneVideo",
-      "category": "Media",
-      "risk": "Safe",
-      "description": "Movies & TV"
-    },
-    {
-      "name": "Clipchamp.Clipchamp",
-      "category": "Media",
-      "risk": "Safe",
-      "description": "Clipchamp Video Editor"
+      "description": "Microsoft Edge Game Assist (24H2)"
     },
     {
       "name": "*Copilot*",
@@ -113,6 +119,180 @@
       "category": "AI",
       "risk": "Safe",
       "description": "Microsoft Copilot AI Provider"
+    },
+    {
+      "name": "*Disney*",
+      "category": "Bloatware",
+      "risk": "Safe",
+      "description": "Disney+ Consumer Stub"
+    },
+    {
+      "name": "*TikTok*",
+      "category": "Bloatware",
+      "risk": "Safe",
+      "description": "TikTok Consumer Stub"
+    },
+    {
+      "name": "*Facebook*",
+      "category": "Bloatware",
+      "risk": "Safe",
+      "description": "Facebook Consumer Stub"
+    },
+    {
+      "name": "*Messenger*",
+      "category": "Bloatware",
+      "risk": "Safe",
+      "description": "Messenger Consumer Stub"
+    },
+    {
+      "name": "*CandyCrush*",
+      "category": "Games",
+      "risk": "Safe",
+      "description": "Candy Crush Consumer Bloat"
+    },
+    {
+      "name": "king.com.*",
+      "category": "Games",
+      "risk": "Safe",
+      "description": "King Games Consumer Bloat"
+    },
+    {
+      "name": "MSTeams*",
+      "category": "Communication",
+      "risk": "Moderate",
+      "description": "Microsoft Teams (Personal)"
+    },
+    {
+      "name": "MicrosoftTeams*",
+      "category": "Communication",
+      "risk": "Moderate",
+      "description": "Microsoft Teams Chat"
+    },
+    {
+      "name": "Microsoft.GamingApp",
+      "category": "Xbox",
+      "risk": "Moderate",
+      "description": "Xbox App"
+    },
+    {
+      "name": "Microsoft.GetHelp",
+      "category": "Support",
+      "risk": "Moderate",
+      "description": "Microsoft Get Help"
+    },
+    {
+      "name": "Microsoft.PowerAutomateDesktop",
+      "category": "Productivity",
+      "risk": "Moderate",
+      "description": "Power Automate Desktop"
+    },
+    {
+      "name": "Microsoft.Todos",
+      "category": "Productivity",
+      "risk": "Moderate",
+      "description": "Microsoft To Do"
+    },
+    {
+      "name": "Microsoft.XboxGamingOverlay",
+      "category": "Xbox",
+      "risk": "Moderate",
+      "description": "Xbox Game Bar"
+    },
+    {
+      "name": "Microsoft.XboxGameOverlay",
+      "category": "Xbox",
+      "risk": "Moderate",
+      "description": "Xbox Game Callable UI"
+    },
+    {
+      "name": "Microsoft.XboxSpeechToTextOverlay",
+      "category": "Xbox",
+      "risk": "Moderate",
+      "description": "Xbox Speech to Text Overlay"
+    },
+    {
+      "name": "Microsoft.YourPhone",
+      "category": "Integration",
+      "risk": "Moderate",
+      "description": "Phone Link"
+    },
+    {
+      "name": "MicrosoftWindows.CrossDevice*",
+      "category": "Integration",
+      "risk": "Moderate",
+      "description": "Cross Device Experience Host"
+    },
+    {
+      "name": "Microsoft.ZuneMusic",
+      "category": "Media",
+      "risk": "Moderate",
+      "description": "Windows Media Player / Groove Music"
+    },
+    {
+      "name": "Microsoft.ZuneVideo",
+      "category": "Media",
+      "risk": "Moderate",
+      "description": "Movies & TV"
+    },
+    {
+      "name": "Microsoft.Office.OneNote*",
+      "category": "Productivity",
+      "risk": "Moderate",
+      "description": "OneNote"
+    },
+    {
+      "name": "Microsoft.Windows.DevHome*",
+      "category": "Productivity",
+      "risk": "Moderate",
+      "description": "Windows Dev Home"
+    },
+    {
+      "name": "MicrosoftCorporationII.QuickAssist",
+      "category": "Support",
+      "risk": "Moderate",
+      "description": "Quick Assist"
+    },
+    {
+      "name": "Microsoft.Xbox.TCUI",
+      "category": "Xbox",
+      "risk": "Aggressive",
+      "description": "Xbox TCUI"
+    },
+    {
+      "name": "MicrosoftWindows.Client.WebExperience*",
+      "category": "UI",
+      "risk": "Aggressive",
+      "description": "Windows Widgets & Welcome to Windows WebExperience Pack"
+    },
+    {
+      "name": "*WhatsApp*",
+      "category": "Communication",
+      "risk": "Aggressive",
+      "description": "WhatsApp Desktop / Stub"
+    },
+    {
+      "name": "*Instagram*",
+      "category": "Bloatware",
+      "risk": "Aggressive",
+      "description": "Instagram Consumer Stub"
+    },
+    {
+      "name": "*Spotify*",
+      "category": "Media",
+      "risk": "Aggressive",
+      "description": "Spotify Consumer Stub"
+    },
+    {
+      "name": "*Netflix*",
+      "category": "Media",
+      "risk": "Aggressive",
+      "description": "Netflix Consumer Stub"
+    },
+    {
+      "name": "*PrimeVideo*",
+      "category": "Media",
+      "risk": "Aggressive",
+      "description": "Prime Video Consumer Stub"
     }
   ]
 }
