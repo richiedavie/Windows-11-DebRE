@@ -24,11 +24,32 @@ param(
     [switch]$SkipServices,
     [switch]$RemoveEdge,
     [switch]$SkipEdge,
-    [switch]$GUI
+    [switch]$GUI,
+    [switch]$NoElevate
 )
 
 $ErrorActionPreference = 'Stop'
 $rootDir = $PSScriptRoot
+$isWindowsHost = ($PSVersionTable.PSVersion.Major -lt 6 -or $IsWindows)
+
+if ($isWindowsHost -and -not $NoElevate -and -not $DryRun) {
+    $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+    if (-not $isAdmin) {
+        $psExe = if ($PSVersionTable.PSVersion.Major -ge 6) { 'pwsh.exe' } else { 'powershell.exe' }
+        $argList = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"")
+        foreach ($kv in $PSBoundParameters.GetEnumerator()) {
+            if ($kv.Value -is [switch]) {
+                if ($kv.Value.IsPresent) { $argList += "-$($kv.Key)" }
+            }
+            else {
+                $argList += @("-$($kv.Key)", "`"$($kv.Value)`"")
+            }
+        }
+        Write-Host '[INFO] Administrator privileges required. Requesting UAC elevation...' -ForegroundColor Cyan
+        Start-Process -FilePath $psExe -ArgumentList $argList -Verb RunAs
+        return
+    }
+}
 
 Import-Module (Join-Path $rootDir 'modules/Logger.psm1') -Force -DisableNameChecking
 Import-Module (Join-Path $rootDir 'modules/ConfigLoader.psm1') -Force -DisableNameChecking
@@ -39,7 +60,6 @@ Import-Module (Join-Path $rootDir 'modules/ServiceManager.psm1') -Force -Disable
 Import-Module (Join-Path $rootDir 'modules/EdgeRemover.psm1') -Force -DisableNameChecking
 Import-Module (Join-Path $rootDir 'modules/GuiController.psm1') -Force -DisableNameChecking
 
-$isWindowsHost = ($PSVersionTable.PSVersion.Major -lt 6 -or $IsWindows)
 if ($GUI -or ($PSBoundParameters.Count -eq 0 -and $isWindowsHost)) {
     Show-DebloatGui -RootDir $rootDir
     return

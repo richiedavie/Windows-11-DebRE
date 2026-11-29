@@ -595,6 +595,22 @@ function Show-DebloatGui {
             $vm.DryRun = $false
         }
 
+        if (-not $vm.DryRun -and -not $isAdmin) {
+            $elev = [System.Windows.MessageBox]::Show(
+                "Windows11-debre is running as a Standard User. Removing Appx packages, modifying HKLM policies, and configuring services requires Administrator privileges.`n`nRestart GUI as Administrator now?",
+                'Administrator Privileges Required',
+                [System.Windows.MessageBoxButton]::YesNo,
+                [System.Windows.MessageBoxImage]::Warning
+            )
+            if ($elev -eq [System.Windows.MessageBoxResult]::Yes) {
+                $psExe = if ($PSVersionTable.PSVersion.Major -ge 6) { 'pwsh.exe' } else { 'powershell.exe' }
+                $debloatScript = Join-Path $RootDir 'Debloat.ps1'
+                Start-Process -FilePath $psExe -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$debloatScript`"", '-GUI') -Verb RunAs
+                $window.Close()
+            }
+            return
+        }
+
         $plan = Build-ExecutionPlan -ViewModel $vm
         & $startWorker {
             $ErrorActionPreference = 'Stop'

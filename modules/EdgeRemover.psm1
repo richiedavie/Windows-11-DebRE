@@ -332,8 +332,13 @@ function Remove-MicrosoftEdge {
     # Clean Edge registration keys (never touching WebView2 {F3017226-FE2A-4295-8BDF-00C3A9A7E4C5})
     foreach ($regKey in @($edgeUninstallKey, $edgeUpdateUninstallKey, $edgeAppPathsKey, $edgeClientsKey, $edgeClientStateKey)) {
         if (Test-Path -Path $regKey) {
-            Remove-Item -Path $regKey -Recurse -Force -ErrorAction SilentlyContinue
-            Write-Log -Level 'INFO' -Module 'EdgeRemover' -Target $regKey -Message "Removed Edge registry key: $regKey"
+            try {
+                Remove-Item -Path $regKey -Recurse -Force -ErrorAction Stop
+                Write-Log -Level 'INFO' -Module 'EdgeRemover' -Target $regKey -Message "Removed Edge registry key: $regKey"
+            }
+            catch {
+                Write-Log -Level 'ERROR' -Module 'EdgeRemover' -Target $regKey -Message "Failed removing Edge registry key '$regKey': $($_.Exception.Message)" -ErrorRecord $_
+            }
         }
     }
 
