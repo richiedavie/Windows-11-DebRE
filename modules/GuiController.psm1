@@ -361,17 +361,24 @@ function Show-DebloatGui {
         }
     }
 
+    $setItemsSource = {
+        param($Control, $Items)
+        $list = New-Object System.Collections.ArrayList
+        foreach ($item in @($Items)) {
+            if ($null -ne $item) { [void]$list.Add($item) }
+        }
+        $Control.ItemsSource = $null
+        $Control.ItemsSource = $list
+    }
+
     $refreshLists = {
         $riskA = if ($ctrl['CmbRiskApps'].SelectedItem) { $ctrl['CmbRiskApps'].SelectedItem.Content } else { 'All Risks' }
-        $ctrl['ListApps'].ItemsSource = $null
-        $ctrl['ListApps'].ItemsSource = Get-FilteredItems -Items $vm.Apps -RiskFilter $riskA -SearchQuery $ctrl['TxtSearchApps'].Text
+        & $setItemsSource $ctrl['ListApps'] (Get-FilteredItems -Items $vm.Apps -RiskFilter $riskA -SearchQuery $ctrl['TxtSearchApps'].Text)
 
         $riskT = if ($ctrl['CmbRiskTweaks'].SelectedItem) { $ctrl['CmbRiskTweaks'].SelectedItem.Content } else { 'All Risks' }
-        $ctrl['ListTweaks'].ItemsSource = $null
-        $ctrl['ListTweaks'].ItemsSource = Get-FilteredItems -Items $vm.Tweaks -RiskFilter $riskT -SearchQuery $ctrl['TxtSearchTweaks'].Text
+        & $setItemsSource $ctrl['ListTweaks'] (Get-FilteredItems -Items $vm.Tweaks -RiskFilter $riskT -SearchQuery $ctrl['TxtSearchTweaks'].Text)
 
-        $ctrl['ListServices'].ItemsSource = $null
-        $ctrl['ListServices'].ItemsSource = Get-FilteredItems -Items $vm.Services -SearchQuery $ctrl['TxtSearchServices'].Text
+        & $setItemsSource $ctrl['ListServices'] (Get-FilteredItems -Items $vm.Services -SearchQuery $ctrl['TxtSearchServices'].Text)
 
         $selApps = @($vm.Apps | Where-Object { $_.IsSelected }).Count
         $selTweaks = @($vm.Tweaks | Where-Object { $_.IsSelected }).Count
@@ -387,8 +394,8 @@ function Show-DebloatGui {
     }
 
     $refreshSnapshots = {
-        $snaps = Get-BackupSnapshots -BackupsRoot (Join-Path $RootDir 'backups')
-        $ctrl['ListSnapshots'].ItemsSource = $snaps
+        $snaps = @(Get-BackupSnapshots -BackupsRoot (Join-Path $RootDir 'backups'))
+        & $setItemsSource $ctrl['ListSnapshots'] $snaps
         $ctrl['CardLastBackup'].Text = if ($snaps.Count -gt 0) { $snaps[0].Timestamp } else { 'None yet' }
     }
 
@@ -468,7 +475,7 @@ function Show-DebloatGui {
     # Snapshot selection
     $ctrl['ListSnapshots'].Add_SelectionChanged({
         $sel = $ctrl['ListSnapshots'].SelectedItem
-        if ($sel) { $ctrl['ListSnapshotTweaks'].ItemsSource = $sel.Tweaks }
+        if ($sel) { & $setItemsSource $ctrl['ListSnapshotTweaks'] $sel.Tweaks }
     })
     $ctrl['BtnRefreshBackups'].Add_Click({ & $refreshSnapshots })
 
