@@ -564,8 +564,8 @@ function Show-DebloatGui {
         }
         elseif ($ctrl['ChkDryRun'].IsChecked) {
             $choice = [System.Windows.MessageBox]::Show(
-                "Dry-Run Mode is currently checked (simulation only — no changes would be made to Windows).`n`nClick YES to switch to LIVE mode and apply your selected changes for real.`nClick NO to run a safe Dry-Run simulation instead.`nClick CANCEL to abort.",
-                'Dry-Run Mode Active — Switch to Live Execution?',
+                "Dry-Run Mode is currently checked (simulation only - no changes would be made to Windows).`n`nClick YES to switch to LIVE mode and apply your selected changes for real.`nClick NO to run a safe Dry-Run simulation instead.`nClick CANCEL to abort.",
+                'Dry-Run Mode Active - Switch to Live Execution?',
                 [System.Windows.MessageBoxButton]::YesNoCancel,
                 [System.Windows.MessageBoxImage]::Question
             )
