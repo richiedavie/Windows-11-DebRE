@@ -747,6 +747,182 @@
       "name": "HubsSidebarEnabled",
       "type": "DWord",
       "value": 0
+    },
+    {
+      "id": "net-disable-spotlight-lockscreen",
+      "category": "Privacy",
+      "risk": "Safe",
+      "description": "Disable Windows Spotlight Lockscreen Ads & Rotating Images",
+      "hive": "HKCU",
+      "subkey": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+      "name": "RotatingLockScreenEnabled",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "id": "net-disable-spotlight-overlay",
+      "category": "Privacy",
+      "risk": "Safe",
+      "description": "Disable Windows Spotlight Lockscreen Fact/Tip Overlays",
+      "hive": "HKCU",
+      "subkey": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+      "name": "RotatingLockScreenOverlayEnabled",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "id": "net-disable-wifi-sense",
+      "category": "Privacy",
+      "risk": "Safe",
+      "description": "Disable Wi-Fi Sense Auto-Connect to Suggested Hotspots",
+      "hive": "HKLM",
+      "subkey": "SOFTWARE\\Microsoft\\WcmSvc\\wifinetworkmanager\\config",
+      "name": "AutoConnectAllowedOEM",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "id": "net-disable-teredo",
+      "category": "Network",
+      "risk": "Moderate",
+      "description": "Disable Teredo IPv6 Tunneling Overhead via Policy",
+      "hive": "HKLM",
+      "subkey": "SOFTWARE\\Policies\\Microsoft\\Windows\\TCPIP\\v6Transition",
+      "name": "Teredo_State",
+      "type": "String",
+      "value": "Disabled"
+    },
+    {
+      "id": "net-disable-iphttps",
+      "category": "Network",
+      "risk": "Moderate",
+      "description": "Disable IP-HTTPS Transition Tunneling via Policy",
+      "hive": "HKLM",
+      "subkey": "SOFTWARE\\Policies\\Microsoft\\Windows\\TCPIP\\v6Transition",
+      "name": "IPHTTPS_ClientState",
+      "type": "String",
+      "value": "Disabled"
+    },
+    {
+      "id": "net-disable-onedrive-sync-policy",
+      "category": "Cloud",
+      "risk": "Moderate",
+      "description": "Block OneDrive File Sync & Auto-Setup via Group Policy (DisableFileSyncNGSC = 1)",
+      "hive": "HKLM",
+      "subkey": "SOFTWARE\\Policies\\Microsoft\\Windows\\OneDrive",
+      "name": "DisableFileSyncNGSC",
+      "type": "DWord",
+      "value": 1
+    },
+    {
+      "id": "upd-no-auto-reboot",
+      "category": "Updates",
+      "risk": "Safe",
+      "description": "Prevent Automatic Windows Update Reboots While Users Are Signed In",
+      "hive": "HKLM",
+      "subkey": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU",
+      "name": "NoAutoRebootWithLoggedOnUsers",
+      "type": "DWord",
+      "value": 1
+    },
+    {
+      "id": "upd-defer-feature-updates",
+      "category": "Updates",
+      "risk": "Moderate",
+      "description": "Defer Windows Feature Upgrades by 365 Days (Keep Security Updates)",
+      "hive": "HKLM",
+      "subkey": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate",
+      "name": "DeferFeatureUpdatesPeriodInDays",
+      "type": "DWord",
+      "value": 365
+    },
+    {
+      "id": "upd-pin-target-release-enable",
+      "category": "Updates",
+      "risk": "Aggressive",
+      "description": "Pin Windows Update Target Release Version (Security Updates Only on 25H2)",
+      "hive": "HKLM",
+      "subkey": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate",
+      "name": "TargetReleaseVersion",
+      "type": "DWord",
+      "value": 1
+    },
+    {
+      "id": "upd-pin-target-release-25h2",
+      "category": "Updates",
+      "risk": "Aggressive",
+      "description": "Set Pinned Target Release Version Info to 25H2",
+      "hive": "HKLM",
+      "subkey": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate",
+      "name": "TargetReleaseVersionInfo",
+      "type": "String",
+      "value": "25H2"
+    },
+    {
+      "id": "feat-disable-feature-management",
+      "category": "Bloatware",
+      "risk": "Safe",
+      "description": "Block Silent Windows Feature Rollouts ('Adding new features to Windows')",
+      "hive": "HKCU",
+      "subkey": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+      "name": "FeatureManagementEnabled",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "id": "feat-disable-soft-landing",
+      "category": "Bloatware",
+      "risk": "Safe",
+      "description": "Disable CloudContent Soft Landing & Background Feature Downloads",
+      "hive": "HKLM",
+      "subkey": "SOFTWARE\\Policies\\Microsoft\\Windows\\CloudContent",
+      "name": "DisableSoftLanding",
+      "type": "DWord",
+      "value": 1
+    },
+    {
+      "id": "feat-disable-cloud-optimized",
+      "category": "Bloatware",
+      "risk": "Safe",
+      "description": "Disable Cloud-Optimized Content & Feature Provisioning",
+      "hive": "HKLM",
+      "subkey": "SOFTWARE\\Policies\\Microsoft\\Windows\\CloudContent",
+      "name": "DisableCloudOptimizedContent",
+      "type": "DWord",
+      "value": 1
+    },
+    {
+      "id": "feat-disable-welcome-content",
+      "category": "Bloatware",
+      "risk": "Safe",
+      "description": "Disable Windows Welcome Experience Feature Installs (SubscribedContent-310093)",
+      "hive": "HKCU",
+      "subkey": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+      "name": "SubscribedContent-310093Enabled",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "id": "feat-disable-store-autodownload",
+      "category": "Bloatware",
+      "risk": "Moderate",
+      "description": "Disable Microsoft Store Automatic App Downloads & Reinstalls (AutoDownload = 2)",
+      "hive": "HKLM",
+      "subkey": "SOFTWARE\\Policies\\Microsoft\\WindowsStore",
+      "name": "AutoDownload",
+      "type": "DWord",
+      "value": 2
+    },
+    {
+      "id": "feat-disable-driver-search-wu",
+      "category": "Updates",
+      "risk": "Moderate",
+      "description": "Block Background Driver & Feature Searches via Windows Update",
+      "hive": "HKLM",
+      "subkey": "SOFTWARE\\Policies\\Microsoft\\Windows\\DriverSearching",
+      "name": "SearchOrderConfig",
+      "type": "DWord",
+      "value": 0
     }
   ]
 }

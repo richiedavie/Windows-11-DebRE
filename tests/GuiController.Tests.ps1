@@ -104,4 +104,31 @@ Describe 'GuiController & MainWindow.xaml' {
             Remove-Item -Path $tmpBackups -Recurse -Force -ErrorAction SilentlyContinue
         }
     }
+
+    It 'exports and imports custom Debloat profiles cleanly' {
+        $root = Split-Path -Path $PSScriptRoot -Parent
+        $vm = New-DebloatViewModel -RootDir $root -Preset 'None' -SkipLiveScan
+        $vm.Apps[0].IsSelected = $true
+        $vm.Tweaks[0].IsSelected = $true
+        $vm.RemoveOneDrive = $true
+        $vm.RemoveEdge = $false
+
+        $tmpProfile = Join-Path ([System.IO.Path]::GetTempPath()) "debloat-prof-$(Get-Random).json"
+        try {
+            Export-DebloatProfile -ViewModel $vm -Path $tmpProfile | Out-Null
+            Test-Path -Path $tmpProfile | Should -BeTrue
+
+            $vm2 = New-DebloatViewModel -RootDir $root -Preset 'Aggressive' -SkipLiveScan
+            Import-DebloatProfile -ViewModel $vm2 -Path $tmpProfile | Out-Null
+
+            $vm2.ActivePreset | Should -Be 'Custom'
+            $vm2.RemoveOneDrive | Should -BeTrue
+            $vm2.RemoveEdge | Should -BeFalse
+            ($vm2.Apps | Where-Object { $_.IsSelected }).Count | Should -Be 1
+            ($vm2.Tweaks | Where-Object { $_.IsSelected }).Count | Should -Be 1
+        }
+        finally {
+            Remove-Item -Path $tmpProfile -Force -ErrorAction SilentlyContinue
+        }
+    }
 }

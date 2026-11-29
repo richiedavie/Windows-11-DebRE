@@ -1,0 +1,46 @@
+{
+  "essentials": [
+    {
+      "id": "Mozilla.Firefox",
+      "name": "Mozilla Firefox",
+      "category": "Browser",
+      "description": "Fast, open-source web browser"
+    },
+    {
+      "id": "Brave.Brave",
+      "name": "Brave Browser",
+      "category": "Browser",
+      "description": "Privacy-focused Chromium browser with built-in adblock"
+    },
+    {
+      "id": "LibreWolf.LibreWolf",
+      "name": "LibreWolf",
+      "category": "Browser",
+      "description": "Hardened, telemetry-free Firefox fork"
+    },
+    {
+      "id": "7zip.7zip",
+      "name": "7-Zip",
+      "category": "Utilities",
+      "description": "Lightweight open-source file archiver"
+    },
+    {
+      "id": "VideoLAN.VLC",
+      "name": "VLC Media Player",
+      "category": "Media",
+      "description": "Universal media player supporting all codecs"
+    },
+    {
+      "id": "Notepad++.Notepad++",
+      "name": "Notepad++",
+      "category": "Productivity",
+      "description": "Fast native code and text editor"
+    },
+    {
+      "id": "voidtools.Everything",
+      "name": "Everything Search",
+      "category": "Utilities",
+      "description": "Instant NTFS file search replacing Windows Search overhead"
+    }
+  ]
+}

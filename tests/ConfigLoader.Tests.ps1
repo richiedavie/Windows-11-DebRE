@@ -37,6 +37,13 @@ Describe 'ConfigLoader' {
         $tasks[0].risk | Should -BeIn @('Safe', 'Moderate', 'Aggressive')
     }
 
+    It 'loads valid essentials.json' {
+        $root = Split-Path -Path $PSScriptRoot -Parent
+        $ess = Get-EssentialConfig -Path (Join-Path $root 'config/essentials.json')
+        $ess.Count | Should -BeGreaterThan 0
+        $ess[0].id | Should -Not -BeNullOrEmpty
+    }
+
     It 'throws when config file does not exist' {
         { Get-AppConfig -Path '/nonexistent/apps.json' } | Should -Throw '*not found*'
     }

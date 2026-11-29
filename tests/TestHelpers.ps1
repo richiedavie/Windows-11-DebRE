@@ -22,7 +22,8 @@ if ($IsLinux -or $IsMacOS) {
         'takeown.exe',
         'icacls.exe',
         'ie4uinit.exe',
-        'cmd.exe'
+        'cmd.exe',
+        'winget.exe'
     )
 
     foreach ($cmd in $windowsCommands) {

@@ -201,9 +201,10 @@
                     <Button x:Name="NavOverview" Content="Overview &amp; Quick Scan" Style="{StaticResource NavButton}" />
                     <Button x:Name="NavApps" Content="Apps &amp; Bloatware" Style="{StaticResource NavButton}" />
                     <Button x:Name="NavPrivacy" Content="Privacy &amp; Telemetry" Style="{StaticResource NavButton}" />
-                    <Button x:Name="NavCopilotEdge" Content="AI, Copilot &amp; Edge" Style="{StaticResource NavButton}" />
+                    <Button x:Name="NavCopilotEdge" Content="AI, Edge &amp; OneDrive" Style="{StaticResource NavButton}" />
                     <Button x:Name="NavServices" Content="Background Services" Style="{StaticResource NavButton}" />
                     <Button x:Name="NavTasks" Content="Scheduled Tasks" Style="{StaticResource NavButton}" />
+                    <Button x:Name="NavEssentials" Content="Install Essentials" Style="{StaticResource NavButton}" />
                     <Button x:Name="NavOffline" Content="Offline ISO / WIM" Style="{StaticResource NavButton}" />
                     <Button x:Name="NavRollback" Content="Backup &amp; Rollback" Style="{StaticResource NavButton}" />
                 </StackPanel>
@@ -412,6 +413,23 @@
                                 </Border>
                             </StackPanel>
                         </Border>
+
+                        <Border Background="#161B22" BorderBrush="#2A313C" BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,12">
+                            <StackPanel>
+                                <CheckBox x:Name="ChkRemoveOneDrive" Content="Uninstall Microsoft OneDrive &amp; Unpin from Explorer (Aggressive)" IsChecked="False" Style="{StaticResource DarkCheckBox}" FontWeight="SemiBold" />
+                                <TextBlock Text="Stops OneDrive.exe, executes OneDriveSetup.exe /uninstall, unpins the OneDrive sidebar CLSID from File Explorer, removes Run startup entries, and cleans residual folders." Foreground="#8B949E" FontSize="12" Margin="24,6,0,0" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="#161B22" BorderBrush="#EF4444" BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,12">
+                            <StackPanel>
+                                <Grid>
+                                    <CheckBox x:Name="ChkDisableWindowsUpdate" Content="Permanently Disable Windows Update &amp; Feature Installs (Opt-In)" IsChecked="False" Style="{StaticResource DarkCheckBox}" FontWeight="SemiBold" Foreground="#FCA5A5" />
+                                    <Button x:Name="BtnReenableWindowsUpdate" Content="Re-Enable Updates" Style="{StaticResource DarkButton}" HorizontalAlignment="Right" Padding="10,4" FontSize="12" />
+                                </Grid>
+                                <TextBlock Text="Stops &amp; disables wuauserv, UsoSvc, WaaSMedicSvc, DoSvc, disables WindowsUpdate/UpdateOrchestrator/WaaSMedic scheduled tasks, and enforces NoAutoUpdate &amp; DoNotConnectToWindowsUpdateInternetLocations." Foreground="#8B949E" FontSize="12" Margin="24,6,0,0" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </Grid>
 
@@ -591,6 +609,51 @@
                         <Button x:Name="BtnFullRollback" Content="Full Session Rollback" Style="{StaticResource PrimaryButton}" />
                     </StackPanel>
                 </Grid>
+
+                <!-- PANEL 8: INSTALL ESSENTIALS (WINGET) -->
+                <Grid x:Name="PanelEssentials" Grid.Row="1" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Grid.Row="0" Margin="0,0,0,12">
+                        <TextBlock Text="Install Clean Essentials (winget)" FontSize="22" FontWeight="Bold" />
+                        <TextBlock Text="Select clean browser replacements and lightweight utilities to install silently via winget." Foreground="#8B949E" FontSize="13" Margin="0,4,0,0" />
+                    </StackPanel>
+
+                    <ListBox x:Name="ListEssentials" Grid.Row="1" Style="{StaticResource DarkListBox}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border BorderBrush="#2A313C" BorderThickness="0,0,0,1" Padding="10,8">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="#F0F6FC" />
+                                            <TextBlock Text="{Binding Description}" FontSize="11.5" Foreground="#8B949E" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border Background="#0D1117" BorderBrush="#2A313C" BorderThickness="1" CornerRadius="4" Padding="6,2" Margin="0,0,8,0">
+                                                <TextBlock Text="{Binding Category}" FontSize="11" Foreground="#8B949E" />
+                                            </Border>
+                                            <TextBlock Text="{Binding Id}" FontFamily="Consolas, Courier New" FontSize="11.5" Foreground="#38BDF8" MinWidth="130" TextAlignment="Right" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                        <Button x:Name="BtnInstallEssentials" Content="Install Selected Essentials" Style="{StaticResource PrimaryButton}" />
+                    </StackPanel>
+                </Grid>
             </Grid>
         </Grid>
 
@@ -618,6 +681,8 @@
             <Grid>
                 <TextBlock x:Name="TxtFooterSummary" Text="Ready" Foreground="#8B949E" VerticalAlignment="Center" FontSize="12.5" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button x:Name="BtnImportProfile" Content="Load Profile" Style="{StaticResource DarkButton}" Margin="0,0,8,0" />
+                    <Button x:Name="BtnExportProfile" Content="Save Profile" Style="{StaticResource DarkButton}" Margin="0,0,8,0" />
                     <Button x:Name="BtnScanSystem" Content="Scan System" Style="{StaticResource DarkButton}" Margin="0,0,8,0" />
                     <Button x:Name="BtnPreviewDryRun" Content="Preview Dry-Run" Style="{StaticResource DarkButton}" Margin="0,0,8,0" />
                     <Button x:Name="BtnApplyChanges" Content="Apply Selected Changes" Style="{StaticResource PrimaryButton}" />

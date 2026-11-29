@@ -37,6 +37,8 @@ function New-DebloatViewModel {
     $servicesRaw = Get-ServiceConfig -Path (Join-Path $RootDir 'config/services.json')
     $tasksPath = Join-Path $RootDir 'config/tasks.json'
     $tasksRaw = if (Test-Path -Path $tasksPath -PathType Leaf) { Get-TaskConfig -Path $tasksPath } else { @() }
+    $essentialsPath = Join-Path $RootDir 'config/essentials.json'
+    $essentialsRaw = if (Test-Path -Path $essentialsPath -PathType Leaf) { Get-EssentialConfig -Path $essentialsPath } else { @() }
 
     $allowedRisks = Get-PresetAllowedRisks -Preset $Preset
     $isWindowsHost = ($PSVersionTable.PSVersion.Major -lt 6 -or $IsWindows)
@@ -147,6 +149,17 @@ function New-DebloatViewModel {
         }
     }
 
+    $essentials = foreach ($e in $essentialsRaw) {
+        [PSCustomObject]@{
+            Id          = $e.id
+            Name        = $e.name
+            Category    = $e.category
+            Description = $e.description
+            IsSelected  = $false
+            Raw         = $e
+        }
+    }
+
     return [PSCustomObject]@{
         RootDir            = $RootDir
         ActivePreset       = $Preset
@@ -155,6 +168,8 @@ function New-DebloatViewModel {
         CreateRestorePoint = $true
         CopilotLockout     = ($Preset -ne 'None')
         RemoveEdge         = ($Preset -eq 'Aggressive')
+        RemoveOneDrive     = ($Preset -eq 'Aggressive')
+        DisableWindowsUpdate = $false
         WimPath            = ''
         ImageIndex         = 1
         MountPath          = 'C:\Mount\Win11'
@@ -162,6 +177,7 @@ function New-DebloatViewModel {
         Tweaks             = @($tweaks)
         Services           = @($services)
         Tasks              = @($tasks)
+        Essentials         = @($essentials)
     }
 }
 
@@ -197,6 +213,7 @@ function Update-SelectionByPreset {
 
     $ViewModel.CopilotLockout = ($Preset -ne 'None')
     $ViewModel.RemoveEdge = ($Preset -eq 'Aggressive')
+    $ViewModel.RemoveOneDrive = ($Preset -eq 'Aggressive')
     return $ViewModel
 }
 
@@ -257,6 +274,8 @@ function Build-ExecutionPlan {
         CreateRestorePoint = [bool]$ViewModel.CreateRestorePoint
         CopilotLockout     = [bool]$ViewModel.CopilotLockout
         RemoveEdge         = [bool]$ViewModel.RemoveEdge
+        RemoveOneDrive     = [bool]$ViewModel.RemoveOneDrive
+        DisableWindowsUpdate = [bool]$ViewModel.DisableWindowsUpdate
         WimPath            = $ViewModel.WimPath
         ImageIndex         = [int]$ViewModel.ImageIndex
         MountPath          = $ViewModel.MountPath
@@ -265,6 +284,76 @@ function Build-ExecutionPlan {
         Services           = $selectedServices
         Tasks              = $selectedTasks
     }
+}
+
+function Export-DebloatProfile {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        $ViewModel,
+
+        [Parameter(Mandatory)]
+        [string]$Path
+    )
+
+    $dir = Split-Path -Path $Path -Parent
+    if ($dir -and -not (Test-Path -Path $dir)) {
+        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+    }
+
+    $profile = [ordered]@{
+        schemaVersion      = 1
+        preset             = $ViewModel.ActivePreset
+        mode               = $ViewModel.Mode
+        createRestorePoint = [bool]$ViewModel.CreateRestorePoint
+        copilotLockout     = [bool]$ViewModel.CopilotLockout
+        removeEdge         = [bool]$ViewModel.RemoveEdge
+        removeOneDrive     = [bool]$ViewModel.RemoveOneDrive
+        selectedApps       = @($ViewModel.Apps | Where-Object { $_.IsSelected } | ForEach-Object { $_.Name })
+        selectedTweaks     = @($ViewModel.Tweaks | Where-Object { $_.IsSelected } | ForEach-Object { $_.Id })
+        selectedServices   = @($ViewModel.Services | Where-Object { $_.IsSelected } | ForEach-Object { $_.Name })
+        selectedTasks      = @($ViewModel.Tasks | Where-Object { $_.IsSelected } | ForEach-Object { $_.Name })
+    }
+
+    $profile | ConvertTo-Json -Depth 4 | Set-Content -Path $Path -Encoding UTF8
+    return $Path
+}
+
+function Import-DebloatProfile {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        $ViewModel,
+
+        [Parameter(Mandatory)]
+        [string]$Path
+    )
+
+    if (-not (Test-Path -Path $Path -PathType Leaf)) {
+        throw "Profile file not found: $Path"
+    }
+
+    $profile = Get-Content -Path $Path -Raw -Encoding UTF8 | ConvertFrom-Json -ErrorAction Stop
+    $ViewModel.ActivePreset = 'Custom'
+    $ViewModel.CreateRestorePoint = [bool]$profile.createRestorePoint
+    $ViewModel.CopilotLockout = [bool]$profile.copilotLockout
+    $ViewModel.RemoveEdge = [bool]$profile.removeEdge
+    $ViewModel.RemoveOneDrive = [bool]$profile.removeOneDrive
+    if ($profile.mode -in @('Live', 'Offline')) {
+        $ViewModel.Mode = $profile.mode
+    }
+
+    $appsSet = @($profile.selectedApps)
+    $tweaksSet = @($profile.selectedTweaks)
+    $svcsSet = @($profile.selectedServices)
+    $tasksSet = @($profile.selectedTasks)
+
+    foreach ($a in $ViewModel.Apps) { $a.IsSelected = ($a.Name -in $appsSet) }
+    foreach ($t in $ViewModel.Tweaks) { $t.IsSelected = ($t.Id -in $tweaksSet) }
+    foreach ($s in $ViewModel.Services) { $s.IsSelected = ($s.Name -in $svcsSet) }
+    foreach ($tk in $ViewModel.Tasks) { $tk.IsSelected = ($tk.Name -in $tasksSet) }
+
+    return $ViewModel
 }
 
 function Get-BackupSnapshots {
@@ -341,19 +430,20 @@ function Show-DebloatGui {
     $names = @(
         'OsInfoBadge', 'BtnPresetSafe', 'BtnPresetBalanced', 'BtnPresetAggressive', 'BtnPresetNone',
         'ChkDryRun', 'ChkRestorePoint',
-        'NavOverview', 'NavApps', 'NavPrivacy', 'NavCopilotEdge', 'NavServices', 'NavTasks', 'NavOffline', 'NavRollback',
-        'PanelOverview', 'PanelApps', 'PanelPrivacy', 'PanelCopilotEdge', 'PanelServices', 'PanelTasks', 'PanelOffline', 'PanelRollback',
+        'NavOverview', 'NavApps', 'NavPrivacy', 'NavCopilotEdge', 'NavServices', 'NavTasks', 'NavEssentials', 'NavOffline', 'NavRollback',
+        'PanelOverview', 'PanelApps', 'PanelPrivacy', 'PanelCopilotEdge', 'PanelServices', 'PanelTasks', 'PanelEssentials', 'PanelOffline', 'PanelRollback',
         'ErrorAlertBanner', 'TxtErrorBannerMsg', 'BtnOpenErrorsJsonl', 'BtnOpenCrashReport',
         'CardBloatCount', 'CardEdgeCopilotStatus', 'CardTelemetryServices', 'CardLastBackup',
         'TxtSearchApps', 'CmbRiskApps', 'ListApps',
         'TxtSearchTweaks', 'CmbRiskTweaks', 'ListTweaks',
-        'ChkCopilotLockout', 'ChkRemoveEdge',
+        'ChkCopilotLockout', 'ChkRemoveEdge', 'ChkRemoveOneDrive', 'ChkDisableWindowsUpdate', 'BtnReenableWindowsUpdate',
         'TxtSearchServices', 'ListServices',
         'TxtSearchTasks', 'CmbRiskTasks', 'ListTasks',
+        'ListEssentials', 'BtnInstallEssentials',
         'ChkOfflineMode', 'TxtWimPath', 'BtnBrowseWim', 'TxtImageIndex', 'TxtMountPath', 'BtnBrowseMount',
         'BtnRefreshBackups', 'ListSnapshots', 'ListSnapshotTweaks', 'BtnRevertSelectedTweak', 'BtnFullRollback',
         'ExecutionProgress', 'TxtProgressStatus', 'BtnOpenLogsFolder', 'ListConsoleLogs',
-        'TxtFooterSummary', 'BtnScanSystem', 'BtnPreviewDryRun', 'BtnApplyChanges'
+        'TxtFooterSummary', 'BtnImportProfile', 'BtnExportProfile', 'BtnScanSystem', 'BtnPreviewDryRun', 'BtnApplyChanges'
     )
     foreach ($n in $names) {
         $ctrl[$n] = $window.FindName($n)
@@ -419,18 +509,21 @@ function Show-DebloatGui {
         $riskTk = if ($ctrl['CmbRiskTasks'].SelectedItem) { $ctrl['CmbRiskTasks'].SelectedItem.Content } else { 'All Risks' }
         & $setItemsSource $ctrl['ListTasks'] (Get-FilteredItems -Items $vm.Tasks -RiskFilter $riskTk -SearchQuery $ctrl['TxtSearchTasks'].Text)
 
+        & $setItemsSource $ctrl['ListEssentials'] $vm.Essentials
+
         $selApps = @($vm.Apps | Where-Object { $_.IsSelected }).Count
         $selTweaks = @($vm.Tweaks | Where-Object { $_.IsSelected }).Count
         $selSvcs = @($vm.Services | Where-Object { $_.IsSelected }).Count
         $selTasks = @($vm.Tasks | Where-Object { $_.IsSelected }).Count
         $edgeSelected = [bool]$ctrl['ChkRemoveEdge'].IsChecked
+        $odSelected = [bool]$ctrl['ChkRemoveOneDrive'].IsChecked
         $copilotSelected = [bool]$ctrl['ChkCopilotLockout'].IsChecked
 
         $ctrl['CardBloatCount'].Text = "$selApps / $($vm.Apps.Count) selected"
         $ctrl['CardTelemetryServices'].Text = "$selSvcs svcs / $selTasks tasks"
-        $ctrl['CardEdgeCopilotStatus'].Text = "Copilot: $(if ($copilotSelected) { 'Remove' } else { 'Keep' }) | Edge: $(if ($edgeSelected) { 'Remove' } else { 'Keep' })"
+        $ctrl['CardEdgeCopilotStatus'].Text = "Copilot: $(if ($copilotSelected) { 'Remove' } else { 'Keep' }) | Edge: $(if ($edgeSelected) { 'Remove' } else { 'Keep' }) | OneDrive: $(if ($odSelected) { 'Remove' } else { 'Keep' })"
         $modeLabel = if ($ctrl['ChkDryRun'].IsChecked) { 'DRY-RUN' } else { 'LIVE' }
-        $ctrl['TxtFooterSummary'].Text = "[$modeLabel] Preset: $($vm.ActivePreset) | Selected: $selApps apps, $selTweaks tweaks, $selSvcs services, $selTasks tasks, EdgeRemoval=$edgeSelected"
+        $ctrl['TxtFooterSummary'].Text = "[$modeLabel] Preset: $($vm.ActivePreset) | $selApps apps, $selTweaks tweaks, $selSvcs svcs, $selTasks tasks, Edge=$edgeSelected, OneDrive=$odSelected"
     }
 
     $refreshSnapshots = {
@@ -456,6 +549,7 @@ function Show-DebloatGui {
         'PanelCopilotEdge' = 'NavCopilotEdge'
         'PanelServices'    = 'NavServices'
         'PanelTasks'       = 'NavTasks'
+        'PanelEssentials'  = 'NavEssentials'
         'PanelOffline'     = 'NavOffline'
         'PanelRollback'    = 'NavRollback'
     }
@@ -475,6 +569,7 @@ function Show-DebloatGui {
     $ctrl['NavCopilotEdge'].Add_Click({ & $showPanel 'PanelCopilotEdge' })
     $ctrl['NavServices'].Add_Click({ & $showPanel 'PanelServices' })
     $ctrl['NavTasks'].Add_Click({ & $showPanel 'PanelTasks' })
+    $ctrl['NavEssentials'].Add_Click({ & $showPanel 'PanelEssentials' })
     $ctrl['NavOffline'].Add_Click({ & $showPanel 'PanelOffline' })
     $ctrl['NavRollback'].Add_Click({ & $refreshSnapshots; & $showPanel 'PanelRollback' })
 
@@ -483,6 +578,7 @@ function Show-DebloatGui {
         param([string]$PresetName)
         Update-SelectionByPreset -ViewModel $vm -Preset $PresetName | Out-Null
         $ctrl['ChkRemoveEdge'].IsChecked = $vm.RemoveEdge
+        $ctrl['ChkRemoveOneDrive'].IsChecked = $vm.RemoveOneDrive
         $ctrl['ChkCopilotLockout'].IsChecked = $vm.CopilotLockout
         & $updatePresetButtons
         & $refreshLists
@@ -494,6 +590,8 @@ function Show-DebloatGui {
 
     $ctrl['ChkDryRun'].Add_Click({ & $refreshLists })
     $ctrl['ChkRemoveEdge'].Add_Click({ $vm.RemoveEdge = [bool]$ctrl['ChkRemoveEdge'].IsChecked; & $refreshLists })
+    $ctrl['ChkRemoveOneDrive'].Add_Click({ $vm.RemoveOneDrive = [bool]$ctrl['ChkRemoveOneDrive'].IsChecked; & $refreshLists })
+    $ctrl['ChkDisableWindowsUpdate'].Add_Click({ $vm.DisableWindowsUpdate = [bool]$ctrl['ChkDisableWindowsUpdate'].IsChecked; & $refreshLists })
     $ctrl['ChkCopilotLockout'].Add_Click({ $vm.CopilotLockout = [bool]$ctrl['ChkCopilotLockout'].IsChecked; & $refreshLists })
 
     # Search & Risk filter events
@@ -613,6 +711,8 @@ function Show-DebloatGui {
         $vm.CreateRestorePoint = [bool]$ctrl['ChkRestorePoint'].IsChecked
         $vm.CopilotLockout = [bool]$ctrl['ChkCopilotLockout'].IsChecked
         $vm.RemoveEdge = [bool]$ctrl['ChkRemoveEdge'].IsChecked
+        $vm.RemoveOneDrive = [bool]$ctrl['ChkRemoveOneDrive'].IsChecked
+        $vm.DisableWindowsUpdate = [bool]$ctrl['ChkDisableWindowsUpdate'].IsChecked
         $vm.Mode = if ($ctrl['ChkOfflineMode'].IsChecked) { 'Offline' } else { 'Live' }
         $vm.WimPath = $ctrl['TxtWimPath'].Text
         $vm.ImageIndex = [int]($ctrl['TxtImageIndex'].Text)
@@ -675,6 +775,8 @@ function Show-DebloatGui {
             Import-Module (Join-Path $RootDir 'modules/ServiceManager.psm1') -Force -DisableNameChecking
             Import-Module (Join-Path $RootDir 'modules/TaskManager.psm1') -Force -DisableNameChecking
             Import-Module (Join-Path $RootDir 'modules/EdgeRemover.psm1') -Force -DisableNameChecking
+            Import-Module (Join-Path $RootDir 'modules/OneDriveRemover.psm1') -Force -DisableNameChecking
+            Import-Module (Join-Path $RootDir 'modules/UpdateBlocker.psm1') -Force -DisableNameChecking
 
             $ts = (Get-Date).ToString('yyyyMMdd-HHmmss')
             $logDir = Join-Path $RootDir "logs/$ts"
@@ -727,6 +829,18 @@ function Show-DebloatGui {
                     $SyncState.CurrentStep = 'Removing Microsoft Edge...'
                     $SyncState.ProgressPercent = 90
                     Remove-MicrosoftEdge -Mode $plan.Mode -MountPath $plan.MountPath -DryRun:$plan.DryRun
+                }
+
+                if ($plan.RemoveOneDrive) {
+                    $SyncState.CurrentStep = 'Uninstalling OneDrive...'
+                    $SyncState.ProgressPercent = 95
+                    Remove-OneDrive -Mode $plan.Mode -MountPath $plan.MountPath -DryRun:$plan.DryRun
+                }
+
+                if ($plan.DisableWindowsUpdate) {
+                    $SyncState.CurrentStep = 'Disabling Windows Update & FoD...'
+                    $SyncState.ProgressPercent = 98
+                    Disable-WindowsUpdate -Mode $plan.Mode -ControlSet $controlSet -DryRun:$plan.DryRun
                 }
 
                 if ($plan.Mode -eq 'Live' -and -not $plan.DryRun) {
@@ -826,8 +940,74 @@ function Show-DebloatGui {
         }
     })
 
+    $ctrl['BtnExportProfile'].Add_Click({
+        $dlg = New-Object Microsoft.Win32.SaveFileDialog
+        $dlg.Filter = 'Debloat Profile (*.json)|*.json'
+        $dlg.FileName = 'win11-25h2-profile.json'
+        if ($dlg.ShowDialog()) {
+            $vm.CreateRestorePoint = [bool]$ctrl['ChkRestorePoint'].IsChecked
+            $vm.CopilotLockout = [bool]$ctrl['ChkCopilotLockout'].IsChecked
+            $vm.RemoveEdge = [bool]$ctrl['ChkRemoveEdge'].IsChecked
+            $vm.RemoveOneDrive = [bool]$ctrl['ChkRemoveOneDrive'].IsChecked
+            Export-DebloatProfile -ViewModel $vm -Path $dlg.FileName | Out-Null
+            $consoleLogs.Add([PSCustomObject]@{ Line = "[INFO] Saved custom profile to '$($dlg.FileName)'."; Color = '#10B981' })
+        }
+    })
+    $ctrl['BtnImportProfile'].Add_Click({
+        $dlg = New-Object Microsoft.Win32.OpenFileDialog
+        $dlg.Filter = 'Debloat Profile (*.json)|*.json|All Files (*.*)|*.*'
+        if ($dlg.ShowDialog()) {
+            Import-DebloatProfile -ViewModel $vm -Path $dlg.FileName | Out-Null
+            $ctrl['ChkRestorePoint'].IsChecked = $vm.CreateRestorePoint
+            $ctrl['ChkCopilotLockout'].IsChecked = $vm.CopilotLockout
+            $ctrl['ChkRemoveEdge'].IsChecked = $vm.RemoveEdge
+            $ctrl['ChkRemoveOneDrive'].IsChecked = $vm.RemoveOneDrive
+            & $updatePresetButtons
+            & $refreshLists
+            $consoleLogs.Add([PSCustomObject]@{ Line = "[INFO] Loaded custom profile from '$($dlg.FileName)'."; Color = '#38BDF8' })
+        }
+    })
+    $ctrl['BtnInstallEssentials'].Add_Click({
+        $selectedEss = @($vm.Essentials | Where-Object { $_.IsSelected } | ForEach-Object { $_.Raw })
+        $isDry = [bool]$ctrl['ChkDryRun'].IsChecked
+        & $startWorker {
+            Import-Module (Join-Path $RootDir 'modules/Logger.psm1') -Force -DisableNameChecking
+            Import-Module (Join-Path $RootDir 'modules/EssentialsInstaller.psm1') -Force -DisableNameChecking
+            $ts = (Get-Date).ToString('yyyyMMdd-HHmmss')
+            $logDir = Join-Path $RootDir "logs/$ts"
+            Initialize-Logger -LogDir $logDir | Out-Null
+            Set-LogSink -Queue $SyncState.LogQueue
+            $SyncState.LogDir = $logDir
+            $SyncState.CurrentStep = "Installing $($WorkerArgs.Items.Count) essential(s) via winget..."
+            $SyncState.ProgressPercent = 40
+            Install-Essentials -Items $WorkerArgs.Items -DryRun:$WorkerArgs.DryRun
+            $SyncState.ProgressPercent = 100
+            $SyncState.CurrentStep = 'Essentials step complete'
+            $SyncState.IsRunning = $false
+        } @{ Items = $selectedEss; DryRun = $isDry }
+    })
+
+    $ctrl['BtnReenableWindowsUpdate'].Add_Click({
+        $isDry = [bool]$ctrl['ChkDryRun'].IsChecked
+        if (-not $isDry -and -not $isAdmin) {
+            [System.Windows.MessageBox]::Show('Re-enabling Windows Update requires Administrator privileges.', 'Admin Required') | Out-Null
+            return
+        }
+        & $startWorker {
+            Import-Module (Join-Path $RootDir 'modules/Logger.psm1') -Force -DisableNameChecking
+            Import-Module (Join-Path $RootDir 'modules/UpdateBlocker.psm1') -Force -DisableNameChecking
+            Set-LogSink -Queue $SyncState.LogQueue
+            $SyncState.CurrentStep = 'Re-enabling Windows Update...'
+            $SyncState.ProgressPercent = 50
+            Restore-WindowsUpdate -Mode 'Live' -DryRun:$WorkerArgs.DryRun
+            $SyncState.ProgressPercent = 100
+            $SyncState.CurrentStep = 'Windows Update restored'
+            $SyncState.IsRunning = $false
+        } @{ DryRun = $isDry }
+    })
+
     $window.Add_Closed({ $timer.Stop() })
     $window.ShowDialog() | Out-Null
 }
 
-Export-ModuleMember -Function New-DebloatViewModel, Update-SelectionByPreset, Get-FilteredItems, Build-ExecutionPlan, Get-BackupSnapshots, Show-DebloatGui
+Export-ModuleMember -Function New-DebloatViewModel, Update-SelectionByPreset, Get-FilteredItems, Build-ExecutionPlan, Get-BackupSnapshots, Export-DebloatProfile, Import-DebloatProfile, Show-DebloatGui

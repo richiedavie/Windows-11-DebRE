@@ -10,7 +10,9 @@ function Read-ValidatedJson {
         [string]$RootProperty,
 
         [Parameter(Mandatory)]
-        [string[]]$RequiredFields
+        [string[]]$RequiredFields,
+
+        [switch]$SkipRiskCheck
     )
 
     if (-not (Test-Path -Path $Path -PathType Leaf)) {
@@ -43,7 +45,7 @@ function Read-ValidatedJson {
                 throw "Missing required field '$field' in '$Path' entry."
             }
         }
-        if ($item.risk -notin $script:ValidRisks) {
+        if (-not $SkipRiskCheck -and $item.risk -notin $script:ValidRisks) {
             throw "Invalid risk '$($item.risk)' in '$Path'. Expected one of: $($script:ValidRisks -join ', ')."
         }
     }
@@ -114,4 +116,13 @@ function Get-TaskConfig {
     return Read-ValidatedJson -Path $Path -RootProperty 'tasks' -RequiredFields @('taskPath', 'taskName', 'risk')
 }
 
-Export-ModuleMember -Function Get-AppConfig, Get-TweakConfig, Get-ServiceConfig, Get-TaskConfig, Select-ByPreset
+function Get-EssentialConfig {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string]$Path
+    )
+    return Read-ValidatedJson -Path $Path -RootProperty 'essentials' -RequiredFields @('id', 'name', 'category') -SkipRiskCheck
+}
+
+Export-ModuleMember -Function Get-AppConfig, Get-TweakConfig, Get-ServiceConfig, Get-TaskConfig, Get-EssentialConfig, Select-ByPreset

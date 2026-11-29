@@ -15,6 +15,7 @@ param(
 
     [string]$Rollback,
     [string]$TweakId,
+    [string]$ProfilePath,
 
     [string]$LogDir,
     [switch]$EnableTranscript,
@@ -25,6 +26,10 @@ param(
     [switch]$SkipTasks,
     [switch]$RemoveEdge,
     [switch]$SkipEdge,
+    [switch]$RemoveOneDrive,
+    [switch]$SkipOneDrive,
+    [switch]$DisableWindowsUpdate,
+    [switch]$EnableWindowsUpdate,
     [switch]$GUI,
     [switch]$NoElevate
 )
@@ -60,6 +65,8 @@ Import-Module (Join-Path $rootDir 'modules/RegistryTweaker.psm1') -Force -Disabl
 Import-Module (Join-Path $rootDir 'modules/ServiceManager.psm1') -Force -DisableNameChecking
 Import-Module (Join-Path $rootDir 'modules/TaskManager.psm1') -Force -DisableNameChecking
 Import-Module (Join-Path $rootDir 'modules/EdgeRemover.psm1') -Force -DisableNameChecking
+Import-Module (Join-Path $rootDir 'modules/OneDriveRemover.psm1') -Force -DisableNameChecking
+Import-Module (Join-Path $rootDir 'modules/UpdateBlocker.psm1') -Force -DisableNameChecking
 Import-Module (Join-Path $rootDir 'modules/GuiController.psm1') -Force -DisableNameChecking
 
 if ($GUI -or ($PSBoundParameters.Count -eq 0 -and $isWindowsHost)) {
@@ -89,7 +96,10 @@ trap {
 }
 
 try {
-    if ($Rollback) {
+    if ($EnableWindowsUpdate) {
+        Restore-WindowsUpdate -Mode $Mode -ControlSet $controlSet -DryRun:$DryRun
+    }
+    elseif ($Rollback) {
         Write-Log -Level 'INFO' -Module 'Debloat' -Target $Rollback -Message "Starting rollback from '$Rollback' (Mode: $Mode)..."
         if (-not $SkipTweaks) {
             Restore-RegistryTweak -BackupDir $Rollback -TweakId $TweakId -DryRun:$DryRun
@@ -118,28 +128,49 @@ try {
             Invoke-SystemRestoreCheckpoint -Description 'Windows11-debre' -DryRun:$DryRun
         }
 
-        if (-not $SkipApps) {
-            $apps = Select-ByPreset -Items (Get-AppConfig -Path (Join-Path $rootDir 'config/apps.json')) -Preset $Preset
-            Remove-DebloatApps -Apps $apps -Mode $Mode -MountPath $MountPath -DryRun:$DryRun
+        if ($ProfilePath) {
+            $vm = New-DebloatViewModel -RootDir $rootDir -Preset $Preset -SkipLiveScan
+            Import-DebloatProfile -ViewModel $vm -Path $ProfilePath | Out-Null
+            $plan = Build-ExecutionPlan -ViewModel $vm
+            if (-not $SkipApps)     { Remove-DebloatApps -Apps $plan.Apps -Mode $Mode -MountPath $MountPath -DryRun:$DryRun }
+            if (-not $SkipTweaks)   { Invoke-RegistryTweaks -Tweaks $plan.Tweaks -BackupDir $backupDir -Mode $Mode -ControlSet $controlSet -DryRun:$DryRun }
+            if (-not $SkipServices) { Set-DebloatServices -Services $plan.Services -BackupDir $backupDir -Mode $Mode -ControlSet $controlSet -DryRun:$DryRun }
+            if (-not $SkipTasks)    { Disable-DebloatTasks -Tasks $plan.Tasks -BackupDir $backupDir -Mode $Mode -DryRun:$DryRun }
+            if ((-not $SkipEdge) -and ($RemoveEdge -or $plan.RemoveEdge))         { Remove-MicrosoftEdge -Mode $Mode -MountPath $MountPath -DryRun:$DryRun }
+            if ((-not $SkipOneDrive) -and ($RemoveOneDrive -or $plan.RemoveOneDrive)) { Remove-OneDrive -Mode $Mode -MountPath $MountPath -DryRun:$DryRun }
         }
+        else {
+            if (-not $SkipApps) {
+                $apps = Select-ByPreset -Items (Get-AppConfig -Path (Join-Path $rootDir 'config/apps.json')) -Preset $Preset
+                Remove-DebloatApps -Apps $apps -Mode $Mode -MountPath $MountPath -DryRun:$DryRun
+            }
 
-        if (-not $SkipTweaks) {
-            $tweaks = Select-ByPreset -Items (Get-TweakConfig -Path (Join-Path $rootDir 'config/tweaks.json')) -Preset $Preset
-            Invoke-RegistryTweaks -Tweaks $tweaks -BackupDir $backupDir -Mode $Mode -ControlSet $controlSet -DryRun:$DryRun
-        }
+            if (-not $SkipTweaks) {
+                $tweaks = Select-ByPreset -Items (Get-TweakConfig -Path (Join-Path $rootDir 'config/tweaks.json')) -Preset $Preset
+                Invoke-RegistryTweaks -Tweaks $tweaks -BackupDir $backupDir -Mode $Mode -ControlSet $controlSet -DryRun:$DryRun
+            }
 
-        if (-not $SkipServices) {
-            $services = Select-ByPreset -Items (Get-ServiceConfig -Path (Join-Path $rootDir 'config/services.json')) -Preset $Preset
-            Set-DebloatServices -Services $services -BackupDir $backupDir -Mode $Mode -ControlSet $controlSet -DryRun:$DryRun
-        }
+            if (-not $SkipServices) {
+                $services = Select-ByPreset -Items (Get-ServiceConfig -Path (Join-Path $rootDir 'config/services.json')) -Preset $Preset
+                Set-DebloatServices -Services $services -BackupDir $backupDir -Mode $Mode -ControlSet $controlSet -DryRun:$DryRun
+            }
 
-        if (-not $SkipTasks) {
-            $tasks = Select-ByPreset -Items (Get-TaskConfig -Path (Join-Path $rootDir 'config/tasks.json')) -Preset $Preset
-            Disable-DebloatTasks -Tasks $tasks -BackupDir $backupDir -Mode $Mode -DryRun:$DryRun
-        }
+            if (-not $SkipTasks) {
+                $tasks = Select-ByPreset -Items (Get-TaskConfig -Path (Join-Path $rootDir 'config/tasks.json')) -Preset $Preset
+                Disable-DebloatTasks -Tasks $tasks -BackupDir $backupDir -Mode $Mode -DryRun:$DryRun
+            }
 
-        if ((-not $SkipEdge) -and ($RemoveEdge -or $Preset -in @('Aggressive', 'All'))) {
-            Remove-MicrosoftEdge -Mode $Mode -MountPath $MountPath -DryRun:$DryRun
+            if ((-not $SkipEdge) -and ($RemoveEdge -or $Preset -in @('Aggressive', 'All'))) {
+                Remove-MicrosoftEdge -Mode $Mode -MountPath $MountPath -DryRun:$DryRun
+            }
+
+            if ((-not $SkipOneDrive) -and ($RemoveOneDrive -or $Preset -in @('Aggressive', 'All'))) {
+                Remove-OneDrive -Mode $Mode -MountPath $MountPath -DryRun:$DryRun
+            }
+
+            if ($DisableWindowsUpdate) {
+                Disable-WindowsUpdate -Mode $Mode -ControlSet $controlSet -DryRun:$DryRun
+            }
         }
 
         if ($Mode -eq 'Live' -and -not $DryRun) {
