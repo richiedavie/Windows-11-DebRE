@@ -1,7 +1,7 @@
 BeforeAll {
     . (Join-Path $PSScriptRoot 'TestHelpers.ps1')
     $root = Split-Path -Path $PSScriptRoot -Parent
-    Import-Module (Join-Path $root 'modules/Logger.psm1') -Force
+    Import-Module (Join-Path $root 'modules/Logger.psm1') -Force -DisableNameChecking
 }
 
 Describe 'Logger' {
@@ -82,6 +82,24 @@ Describe 'Logger' {
             $report.arguments.WimPath | Should -Be 'install.wim'
         }
         finally {
+            Remove-Item -Path $tmpLogDir -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+
+    It 'streams log lines into a synchronized queue via Set-LogSink' {
+        $tmpLogDir = Join-Path ([System.IO.Path]::GetTempPath()) "debloat-sink-test-$(Get-Random)"
+        $q = [System.Collections.Queue]::Synchronized((New-Object System.Collections.Queue))
+        try {
+            Initialize-Logger -LogDir $tmpLogDir | Out-Null
+            Set-LogSink -Queue $q
+            Write-Log -Level 'INFO' -Module 'EdgeRemover' -Message 'Streaming check'
+
+            $q.Count | Should -Be 1
+            $item = $q.Dequeue()
+            $item.Line | Should -Match '\[EdgeRemover\] Streaming check'
+        }
+        finally {
+            Set-LogSink -Queue $null
             Remove-Item -Path $tmpLogDir -Recurse -Force -ErrorAction SilentlyContinue
         }
     }

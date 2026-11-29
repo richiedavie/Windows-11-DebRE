@@ -11,8 +11,13 @@ if ($IsLinux -or $IsMacOS) {
         'Stop-Service',
         'Start-Service',
         'Checkpoint-Computer',
+        'Get-ScheduledTask',
+        'Unregister-ScheduledTask',
         'reg.exe',
-        'taskkill.exe'
+        'taskkill.exe',
+        'sc.exe',
+        'takeown.exe',
+        'icacls.exe'
     )
 
     foreach ($cmd in $windowsCommands) {

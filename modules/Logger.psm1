@@ -3,11 +3,21 @@ $script:LogFilePath = $null
 $script:ErrorsJsonlPath = $null
 $script:CrashReportPath = $null
 $script:TranscriptActive = $false
+$script:LogQueue = $null
 $script:Stats = @{
     SuccessCount = 0
     WarnCount    = 0
     ErrorCount   = 0
     DryRunCount  = 0
+}
+
+function Set-LogSink {
+    [CmdletBinding()]
+    param(
+        [AllowNull()]
+        [System.Collections.Queue]$Queue
+    )
+    $script:LogQueue = $Queue
 }
 
 function Initialize-Logger {
@@ -44,6 +54,10 @@ function Initialize-Logger {
     $script:LogFilePath = if ($LogFile) { $LogFile } else { Join-Path $LogDir 'debloat.log' }
     $script:ErrorsJsonlPath = Join-Path $LogDir 'errors.jsonl'
     $script:CrashReportPath = Join-Path $LogDir 'crash-report.json'
+
+    if (-not (Test-Path -Path $script:LogFilePath)) {
+        New-Item -ItemType File -Path $script:LogFilePath -Force | Out-Null
+    }
 
     if ($EnableTranscript) {
         try {
@@ -103,25 +117,38 @@ function Write-Log {
         [System.Management.Automation.ErrorRecord]$ErrorRecord
     )
 
-    $isoTimestamp = (Get-Date).ToString('o')
+    $now = Get-Date
+    $isoTimestamp = $now.ToString('o')
+    $shortTime = $now.ToString('HH:mm:ss')
     $line = "[$isoTimestamp] [$Level] $Message"
 
+    $hexColor = switch ($Level) {
+        'ERROR'   { '#EF4444' }
+        'WARN'    { '#F59E0B' }
+        'DRY-RUN' { '#38BDF8' }
+        default   { '#F0F6FC' }
+    }
+
     switch ($Level) {
-        'ERROR' {
-            $script:Stats.ErrorCount++
-            Write-Host $line -ForegroundColor Red
-        }
-        'WARN' {
-            $script:Stats.WarnCount++
-            Write-Host $line -ForegroundColor Yellow
-        }
-        'DRY-RUN' {
-            $script:Stats.DryRunCount++
-            Write-Host $line -ForegroundColor Cyan
-        }
-        default {
-            $script:Stats.SuccessCount++
-            Write-Host $line
+        'ERROR'   { $script:Stats.ErrorCount++ }
+        'WARN'    { $script:Stats.WarnCount++ }
+        'DRY-RUN' { $script:Stats.DryRunCount++ }
+        default   { $script:Stats.SuccessCount++ }
+    }
+
+    if ($null -ne $script:LogQueue) {
+        $script:LogQueue.Enqueue([PSCustomObject]@{
+            Line  = "[$shortTime] [$Level] [$Module] $Message"
+            Color = $hexColor
+        })
+        try { [Console]::WriteLine($line) } catch {}
+    }
+    else {
+        switch ($Level) {
+            'ERROR'   { Write-Host $line -ForegroundColor Red }
+            'WARN'    { Write-Host $line -ForegroundColor Yellow }
+            'DRY-RUN' { Write-Host $line -ForegroundColor Cyan }
+            default   { Write-Host $line }
         }
     }
 
@@ -207,4 +234,4 @@ function Write-CrashReport {
 
 Set-Alias -Name Write-DebloatLog -Value Write-Log
 
-Export-ModuleMember -Function Initialize-Logger, Stop-LoggerTranscript, Get-LogStats, Write-Log, Write-CrashReport -Alias Write-DebloatLog
+Export-ModuleMember -Function Set-LogSink, Initialize-Logger, Stop-LoggerTranscript, Get-LogStats, Write-Log, Write-CrashReport -Alias Write-DebloatLog

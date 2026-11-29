@@ -102,6 +102,27 @@
             </Setter>
         </Style>
 
+        <Style TargetType="Button" x:Key="ActiveNavButton" BasedOn="{StaticResource NavButton}">
+            <Setter Property="Background" Value="#1F2937" />
+            <Setter Property="Foreground" Value="#38BDF8" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+
+        <Style TargetType="ComboBoxItem">
+            <Setter Property="Background" Value="#161B22" />
+            <Setter Property="Foreground" Value="#F0F6FC" />
+            <Setter Property="Padding" Value="8,5" />
+        </Style>
+
+        <Style TargetType="ComboBox" x:Key="DarkComboBox">
+            <Setter Property="Background" Value="#0D1117" />
+            <Setter Property="Foreground" Value="#F0F6FC" />
+            <Setter Property="BorderBrush" Value="#2A313C" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="8,5" />
+            <Setter Property="FontSize" Value="13" />
+        </Style>
+
         <Style TargetType="TextBox" x:Key="DarkTextBox">
             <Setter Property="Background" Value="#0D1117" />
             <Setter Property="Foreground" Value="#F0F6FC" />
@@ -268,11 +289,13 @@
 
                     <Grid Grid.Row="1" Margin="0,0,0,10">
                         <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="150" />
                         </Grid.ColumnDefinitions>
-                        <TextBox x:Name="TxtSearchApps" Style="{StaticResource DarkTextBox}" Tag="Search apps..." />
-                        <ComboBox x:Name="CmbRiskApps" Grid.Column="1" Margin="10,0,0,0" SelectedIndex="0">
+                        <TextBlock Grid.Column="0" Text="Search:" Foreground="#8B949E" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBox x:Name="TxtSearchApps" Grid.Column="1" Style="{StaticResource DarkTextBox}" />
+                        <ComboBox x:Name="CmbRiskApps" Grid.Column="2" Style="{StaticResource DarkComboBox}" Margin="10,0,0,0" SelectedIndex="0">
                             <ComboBoxItem Content="All Risks" />
                             <ComboBoxItem Content="Safe" />
                             <ComboBoxItem Content="Moderate" />
@@ -324,11 +347,13 @@
 
                     <Grid Grid.Row="1" Margin="0,0,0,10">
                         <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="150" />
                         </Grid.ColumnDefinitions>
-                        <TextBox x:Name="TxtSearchTweaks" Style="{StaticResource DarkTextBox}" />
-                        <ComboBox x:Name="CmbRiskTweaks" Grid.Column="1" Margin="10,0,0,0" SelectedIndex="0">
+                        <TextBlock Grid.Column="0" Text="Search:" Foreground="#8B949E" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBox x:Name="TxtSearchTweaks" Grid.Column="1" Style="{StaticResource DarkTextBox}" />
+                        <ComboBox x:Name="CmbRiskTweaks" Grid.Column="2" Style="{StaticResource DarkComboBox}" Margin="10,0,0,0" SelectedIndex="0">
                             <ComboBoxItem Content="All Risks" />
                             <ComboBoxItem Content="Safe" />
                             <ComboBoxItem Content="Moderate" />
@@ -518,18 +543,12 @@
         <!-- COLLAPSIBLE BOTTOM LIVE CONSOLE DRAWER -->
         <Expander x:Name="ConsoleDrawer" Grid.Row="2" IsExpanded="True" Background="#161B22" BorderBrush="#2A313C" BorderThickness="0,1,0,0" Padding="12,6">
             <Expander.Header>
-                <Grid Width="1150">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="220" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="Live Console" FontWeight="SemiBold" Foreground="#F0F6FC" VerticalAlignment="Center" Margin="0,0,14,0" />
-                    <ProgressBar x:Name="ExecutionProgress" Grid.Column="1" Height="10" Minimum="0" Maximum="100" Value="0" Background="#0D1117" Foreground="#38BDF8" VerticalAlignment="Center" />
-                    <TextBlock x:Name="TxtProgressStatus" Grid.Column="2" Text="Idle" Foreground="#8B949E" FontSize="12" VerticalAlignment="Center" Margin="12,0" />
-                    <Button x:Name="BtnOpenLogsFolder" Grid.Column="3" Content="Open Logs Folder" Style="{StaticResource DarkButton}" Padding="8,3" FontSize="11.5" />
-                </Grid>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Live Console" FontWeight="SemiBold" Foreground="#F0F6FC" VerticalAlignment="Center" Margin="0,0,14,0" />
+                    <ProgressBar x:Name="ExecutionProgress" Width="220" Height="10" Minimum="0" Maximum="100" Value="0" Background="#0D1117" Foreground="#38BDF8" VerticalAlignment="Center" />
+                    <TextBlock x:Name="TxtProgressStatus" Text="Idle" Foreground="#8B949E" FontSize="12" VerticalAlignment="Center" Margin="12,0,18,0" />
+                    <Button x:Name="BtnOpenLogsFolder" Content="Open Logs Folder" Style="{StaticResource DarkButton}" Padding="8,3" FontSize="11.5" />
+                </StackPanel>
             </Expander.Header>
             <ListBox x:Name="ListConsoleLogs" Height="135" Background="#0D1117" BorderBrush="#2A313C" BorderThickness="1" FontFamily="Consolas, Courier New" FontSize="12" Margin="0,6,0,0">
                 <ListBox.ItemTemplate>

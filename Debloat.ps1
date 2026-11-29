@@ -30,14 +30,14 @@ param(
 $ErrorActionPreference = 'Stop'
 $rootDir = $PSScriptRoot
 
-Import-Module (Join-Path $rootDir 'modules/Logger.psm1') -Force
-Import-Module (Join-Path $rootDir 'modules/ConfigLoader.psm1') -Force
-Import-Module (Join-Path $rootDir 'modules/OfflineImage.psm1') -Force
-Import-Module (Join-Path $rootDir 'modules/AppRemover.psm1') -Force
-Import-Module (Join-Path $rootDir 'modules/RegistryTweaker.psm1') -Force
-Import-Module (Join-Path $rootDir 'modules/ServiceManager.psm1') -Force
-Import-Module (Join-Path $rootDir 'modules/EdgeRemover.psm1') -Force
-Import-Module (Join-Path $rootDir 'modules/GuiController.psm1') -Force
+Import-Module (Join-Path $rootDir 'modules/Logger.psm1') -Force -DisableNameChecking
+Import-Module (Join-Path $rootDir 'modules/ConfigLoader.psm1') -Force -DisableNameChecking
+Import-Module (Join-Path $rootDir 'modules/OfflineImage.psm1') -Force -DisableNameChecking
+Import-Module (Join-Path $rootDir 'modules/AppRemover.psm1') -Force -DisableNameChecking
+Import-Module (Join-Path $rootDir 'modules/RegistryTweaker.psm1') -Force -DisableNameChecking
+Import-Module (Join-Path $rootDir 'modules/ServiceManager.psm1') -Force -DisableNameChecking
+Import-Module (Join-Path $rootDir 'modules/EdgeRemover.psm1') -Force -DisableNameChecking
+Import-Module (Join-Path $rootDir 'modules/GuiController.psm1') -Force -DisableNameChecking
 
 $isWindowsHost = ($PSVersionTable.PSVersion.Major -lt 6 -or $IsWindows)
 if ($GUI -or ($PSBoundParameters.Count -eq 0 -and $isWindowsHost)) {

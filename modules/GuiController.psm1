@@ -298,6 +298,11 @@ function Show-DebloatGui {
     $reader = New-Object System.Xml.XmlNodeReader $xaml
     $window = [Windows.Markup.XamlReader]::Load($reader)
 
+    $primaryBtnStyle = $window.FindResource('PrimaryButton')
+    $darkBtnStyle = $window.FindResource('DarkButton')
+    $navBtnStyle = $window.FindResource('NavButton')
+    $activeNavBtnStyle = $window.FindResource('ActiveNavButton')
+
     $ctrl = @{}
     $names = @(
         'OsInfoBadge', 'BtnPresetSafe', 'BtnPresetBalanced', 'BtnPresetAggressive', 'BtnPresetNone',
@@ -319,14 +324,18 @@ function Show-DebloatGui {
         $ctrl[$n] = $window.FindName($n)
     }
 
+    $baseLogsRoot = Join-Path $RootDir 'logs'
+    if (-not (Test-Path -Path $baseLogsRoot)) {
+        New-Item -ItemType Directory -Path $baseLogsRoot -Force | Out-Null
+    }
+
     $vm = New-DebloatViewModel -RootDir $RootDir -Preset 'Balanced'
     $consoleLogs = New-Object System.Collections.ObjectModel.ObservableCollection[object]
     $ctrl['ListConsoleLogs'].ItemsSource = $consoleLogs
 
-    # OS Badge
     $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
     $osVer = [System.Environment]::OSVersion.Version.Build
-    $ctrl['OsInfoBadge'].Text = "Win11 Build $osVer | $(if ($isAdmin) { 'Administrator' } else { 'Standard User' })"
+    $ctrl['OsInfoBadge'].Text = "Win11 Build $osVer | $(if ($isAdmin) { 'Administrator' } else { 'Standard User (Run as Admin!)' })"
 
     $syncState = [hashtable]::Synchronized(@{
         LogQueue        = [System.Collections.Queue]::Synchronized((New-Object System.Collections.Queue))
@@ -334,28 +343,47 @@ function Show-DebloatGui {
         CurrentStep     = 'Idle'
         IsRunning       = $false
         ErrorCount      = 0
-        LogDir          = (Join-Path $RootDir 'logs')
+        LogDir          = $baseLogsRoot
         ErrorsJsonlPath = ''
         CrashReportPath = ''
-        ScanCompleted   = $false
+        ScanResults     = $null
     })
+
+    $updatePresetButtons = {
+        $map = @{
+            'Safe'       = 'BtnPresetSafe'
+            'Balanced'   = 'BtnPresetBalanced'
+            'Aggressive' = 'BtnPresetAggressive'
+            'None'       = 'BtnPresetNone'
+        }
+        foreach ($kv in $map.GetEnumerator()) {
+            $ctrl[$kv.Value].Style = if ($vm.ActivePreset -eq $kv.Key) { $primaryBtnStyle } else { $darkBtnStyle }
+        }
+    }
 
     $refreshLists = {
         $riskA = if ($ctrl['CmbRiskApps'].SelectedItem) { $ctrl['CmbRiskApps'].SelectedItem.Content } else { 'All Risks' }
+        $ctrl['ListApps'].ItemsSource = $null
         $ctrl['ListApps'].ItemsSource = Get-FilteredItems -Items $vm.Apps -RiskFilter $riskA -SearchQuery $ctrl['TxtSearchApps'].Text
 
         $riskT = if ($ctrl['CmbRiskTweaks'].SelectedItem) { $ctrl['CmbRiskTweaks'].SelectedItem.Content } else { 'All Risks' }
+        $ctrl['ListTweaks'].ItemsSource = $null
         $ctrl['ListTweaks'].ItemsSource = Get-FilteredItems -Items $vm.Tweaks -RiskFilter $riskT -SearchQuery $ctrl['TxtSearchTweaks'].Text
 
+        $ctrl['ListServices'].ItemsSource = $null
         $ctrl['ListServices'].ItemsSource = Get-FilteredItems -Items $vm.Services -SearchQuery $ctrl['TxtSearchServices'].Text
 
         $selApps = @($vm.Apps | Where-Object { $_.IsSelected }).Count
         $selTweaks = @($vm.Tweaks | Where-Object { $_.IsSelected }).Count
         $selSvcs = @($vm.Services | Where-Object { $_.IsSelected }).Count
+        $edgeSelected = [bool]$ctrl['ChkRemoveEdge'].IsChecked
+        $copilotSelected = [bool]$ctrl['ChkCopilotLockout'].IsChecked
+
         $ctrl['CardBloatCount'].Text = "$selApps / $($vm.Apps.Count) selected"
         $ctrl['CardTelemetryServices'].Text = "$selSvcs / $($vm.Services.Count) selected"
-        $ctrl['CardEdgeCopilotStatus'].Text = "Copilot Lock: $(if ($vm.CopilotLockout) { 'On' } else { 'Off' }) | Edge Removal: $(if ($vm.RemoveEdge) { 'On' } else { 'Off' })"
-        $ctrl['TxtFooterSummary'].Text = "Preset: $($vm.ActivePreset) | Selected: $selApps apps, $selTweaks tweaks, $selSvcs services"
+        $ctrl['CardEdgeCopilotStatus'].Text = "Copilot: $(if ($copilotSelected) { 'Remove' } else { 'Keep' }) | Edge: $(if ($edgeSelected) { 'Remove' } else { 'Keep' })"
+        $modeLabel = if ($ctrl['ChkDryRun'].IsChecked) { 'DRY-RUN' } else { 'LIVE' }
+        $ctrl['TxtFooterSummary'].Text = "[$modeLabel] Preset: $($vm.ActivePreset) | Selected: $selApps apps, $selTweaks tweaks, $selSvcs services, EdgeRemoval=$edgeSelected"
     }
 
     $refreshSnapshots = {
@@ -364,17 +392,35 @@ function Show-DebloatGui {
         $ctrl['CardLastBackup'].Text = if ($snaps.Count -gt 0) { $snaps[0].Timestamp } else { 'None yet' }
     }
 
+    & $updatePresetButtons
     & $refreshLists
     & $refreshSnapshots
 
-    # Navigation switching
-    $panels = @('PanelOverview', 'PanelApps', 'PanelPrivacy', 'PanelCopilotEdge', 'PanelServices', 'PanelOffline', 'PanelRollback')
+    $consoleLogs.Add([PSCustomObject]@{
+        Line  = "[INFO] GUI initialized (Win11 Build $osVer). Dry-Run Mode is ON by default — uncheck 'Dry-Run Mode' at top-right (or confirm when clicking Apply) to execute real system changes."
+        Color = '#38BDF8'
+    })
+
+    # Navigation switching with active highlight
+    $navMap = @{
+        'PanelOverview'    = 'NavOverview'
+        'PanelApps'        = 'NavApps'
+        'PanelPrivacy'     = 'NavPrivacy'
+        'PanelCopilotEdge' = 'NavCopilotEdge'
+        'PanelServices'    = 'NavServices'
+        'PanelOffline'     = 'NavOffline'
+        'PanelRollback'    = 'NavRollback'
+    }
     $showPanel = {
         param([string]$TargetPanel)
-        foreach ($p in $panels) {
-            $ctrl[$p].Visibility = if ($p -eq $TargetPanel) { 'Visible' } else { 'Collapsed' }
+        foreach ($kv in $navMap.GetEnumerator()) {
+            $isActive = ($kv.Key -eq $TargetPanel)
+            $ctrl[$kv.Key].Visibility = if ($isActive) { 'Visible' } else { 'Collapsed' }
+            $ctrl[$kv.Value].Style = if ($isActive) { $activeNavBtnStyle } else { $navBtnStyle }
         }
     }
+    & $showPanel 'PanelOverview'
+
     $ctrl['NavOverview'].Add_Click({ & $showPanel 'PanelOverview' })
     $ctrl['NavApps'].Add_Click({ & $showPanel 'PanelApps' })
     $ctrl['NavPrivacy'].Add_Click({ & $showPanel 'PanelPrivacy' })
@@ -384,10 +430,22 @@ function Show-DebloatGui {
     $ctrl['NavRollback'].Add_Click({ & $refreshSnapshots; & $showPanel 'PanelRollback' })
 
     # Preset buttons
-    $ctrl['BtnPresetSafe'].Add_Click({ Update-SelectionByPreset -ViewModel $vm -Preset 'Safe' | Out-Null; $ctrl['ChkRemoveEdge'].IsChecked = $vm.RemoveEdge; $ctrl['ChkCopilotLockout'].IsChecked = $vm.CopilotLockout; & $refreshLists })
-    $ctrl['BtnPresetBalanced'].Add_Click({ Update-SelectionByPreset -ViewModel $vm -Preset 'Balanced' | Out-Null; $ctrl['ChkRemoveEdge'].IsChecked = $vm.RemoveEdge; $ctrl['ChkCopilotLockout'].IsChecked = $vm.CopilotLockout; & $refreshLists })
-    $ctrl['BtnPresetAggressive'].Add_Click({ Update-SelectionByPreset -ViewModel $vm -Preset 'Aggressive' | Out-Null; $ctrl['ChkRemoveEdge'].IsChecked = $vm.RemoveEdge; $ctrl['ChkCopilotLockout'].IsChecked = $vm.CopilotLockout; & $refreshLists })
-    $ctrl['BtnPresetNone'].Add_Click({ Update-SelectionByPreset -ViewModel $vm -Preset 'None' | Out-Null; $ctrl['ChkRemoveEdge'].IsChecked = $vm.RemoveEdge; $ctrl['ChkCopilotLockout'].IsChecked = $vm.CopilotLockout; & $refreshLists })
+    $applyPresetUi = {
+        param([string]$PresetName)
+        Update-SelectionByPreset -ViewModel $vm -Preset $PresetName | Out-Null
+        $ctrl['ChkRemoveEdge'].IsChecked = $vm.RemoveEdge
+        $ctrl['ChkCopilotLockout'].IsChecked = $vm.CopilotLockout
+        & $updatePresetButtons
+        & $refreshLists
+    }
+    $ctrl['BtnPresetSafe'].Add_Click({ & $applyPresetUi 'Safe' })
+    $ctrl['BtnPresetBalanced'].Add_Click({ & $applyPresetUi 'Balanced' })
+    $ctrl['BtnPresetAggressive'].Add_Click({ & $applyPresetUi 'Aggressive' })
+    $ctrl['BtnPresetNone'].Add_Click({ & $applyPresetUi 'None' })
+
+    $ctrl['ChkDryRun'].Add_Click({ & $refreshLists })
+    $ctrl['ChkRemoveEdge'].Add_Click({ $vm.RemoveEdge = [bool]$ctrl['ChkRemoveEdge'].IsChecked; & $refreshLists })
+    $ctrl['ChkCopilotLockout'].Add_Click({ $vm.CopilotLockout = [bool]$ctrl['ChkCopilotLockout'].IsChecked; & $refreshLists })
 
     # Search & Risk filter events
     $ctrl['TxtSearchApps'].Add_TextChanged({ & $refreshLists })
@@ -416,7 +474,9 @@ function Show-DebloatGui {
 
     # Open log/error buttons
     $ctrl['BtnOpenLogsFolder'].Add_Click({
-        if (Test-Path -Path $syncState.LogDir) { Start-Process explorer.exe $syncState.LogDir }
+        $target = if ($syncState.LogDir -and (Test-Path -Path $syncState.LogDir)) { $syncState.LogDir } else { $baseLogsRoot }
+        if (-not (Test-Path -Path $target)) { New-Item -ItemType Directory -Path $target -Force | Out-Null }
+        Start-Process explorer.exe $target
     })
     $ctrl['BtnOpenErrorsJsonl'].Add_Click({
         if ($syncState.ErrorsJsonlPath -and (Test-Path -Path $syncState.ErrorsJsonlPath)) { Start-Process notepad.exe $syncState.ErrorsJsonlPath }
@@ -467,11 +527,22 @@ function Show-DebloatGui {
             $ctrl['BtnApplyChanges'].IsEnabled = $true
             & $refreshSnapshots
             if ($syncState.ErrorCount -gt 0) {
-                $ctrl['TxtErrorBannerMsg'].Text = "$($syncState.ErrorCount) error(s) logged. Inspect errors.jsonl or crash-report.json."
+                $ctrl['TxtErrorBannerMsg'].Text = "$($syncState.ErrorCount) error(s) logged in $($syncState.LogDir)."
                 $ctrl['ErrorAlertBanner'].Visibility = 'Visible'
             }
-            if ($syncState.ScanCompleted) {
-                $syncState.ScanCompleted = $false
+            if ($null -ne $syncState.ScanResults) {
+                $res = $syncState.ScanResults
+                $syncState.ScanResults = $null
+                foreach ($a in $vm.Apps) {
+                    $matched = @($res.InstalledAppx | Where-Object { $_ -like $a.Name })
+                    $a.StatusText = if ($matched.Count -gt 0) { 'Installed' } else { 'Removed' }
+                }
+                foreach ($t in $vm.Tweaks) {
+                    if ($res.AppliedTweaks -contains $t.Id) { $t.StatusText = 'Applied' } else { $t.StatusText = 'Default' }
+                }
+                foreach ($s in $vm.Services) {
+                    if ($res.Services.ContainsKey($s.Name)) { $s.StatusText = "$($res.Services[$s.Name]) -> $($s.Raw.targetStartType)" }
+                }
                 & $refreshLists
             }
         }
@@ -479,8 +550,7 @@ function Show-DebloatGui {
     $timer.Start()
 
     $runPlan = {
-        param([bool]$ForceDryRun)
-        $vm.DryRun = if ($ForceDryRun) { $true } else { [bool]$ctrl['ChkDryRun'].IsChecked }
+        param([bool]$IsPreviewButton)
         $vm.CreateRestorePoint = [bool]$ctrl['ChkRestorePoint'].IsChecked
         $vm.CopilotLockout = [bool]$ctrl['ChkCopilotLockout'].IsChecked
         $vm.RemoveEdge = [bool]$ctrl['ChkRemoveEdge'].IsChecked
@@ -489,86 +559,116 @@ function Show-DebloatGui {
         $vm.ImageIndex = [int]($ctrl['TxtImageIndex'].Text)
         $vm.MountPath = $ctrl['TxtMountPath'].Text
 
-        if (-not $vm.DryRun) {
+        if ($IsPreviewButton) {
+            $vm.DryRun = $true
+        }
+        elseif ($ctrl['ChkDryRun'].IsChecked) {
+            $choice = [System.Windows.MessageBox]::Show(
+                "Dry-Run Mode is currently checked (simulation only — no changes would be made to Windows).`n`nClick YES to switch to LIVE mode and apply your selected changes for real.`nClick NO to run a safe Dry-Run simulation instead.`nClick CANCEL to abort.",
+                'Dry-Run Mode Active — Switch to Live Execution?',
+                [System.Windows.MessageBoxButton]::YesNoCancel,
+                [System.Windows.MessageBoxImage]::Question
+            )
+            if ($choice -eq [System.Windows.MessageBoxResult]::Cancel) { return }
+            if ($choice -eq [System.Windows.MessageBoxResult]::Yes) {
+                $ctrl['ChkDryRun'].IsChecked = $false
+                $vm.DryRun = $false
+                & $refreshLists
+            }
+            else {
+                $vm.DryRun = $true
+            }
+        }
+        else {
             $confirm = [System.Windows.MessageBox]::Show(
-                "Dry-Run Mode is OFF. Selected changes will be applied to $($vm.Mode) system. Continue?",
-                'Confirm Windows11-debre Execution',
+                "Apply selected LIVE changes to $($vm.Mode) system?`n(Edge Removal: $($vm.RemoveEdge), Preset: $($vm.ActivePreset))",
+                'Confirm Live Execution',
                 [System.Windows.MessageBoxButton]::YesNo,
                 [System.Windows.MessageBoxImage]::Warning
             )
             if ($confirm -ne [System.Windows.MessageBoxResult]::Yes) { return }
+            $vm.DryRun = $false
         }
 
         $plan = Build-ExecutionPlan -ViewModel $vm
         & $startWorker {
             $ErrorActionPreference = 'Stop'
-            Import-Module (Join-Path $RootDir 'modules/Logger.psm1') -Force
-            Import-Module (Join-Path $RootDir 'modules/OfflineImage.psm1') -Force
-            Import-Module (Join-Path $RootDir 'modules/AppRemover.psm1') -Force
-            Import-Module (Join-Path $RootDir 'modules/RegistryTweaker.psm1') -Force
-            Import-Module (Join-Path $RootDir 'modules/ServiceManager.psm1') -Force
-            Import-Module (Join-Path $RootDir 'modules/EdgeRemover.psm1') -Force
+            Import-Module (Join-Path $RootDir 'modules/Logger.psm1') -Force -DisableNameChecking
+            Import-Module (Join-Path $RootDir 'modules/OfflineImage.psm1') -Force -DisableNameChecking
+            Import-Module (Join-Path $RootDir 'modules/AppRemover.psm1') -Force -DisableNameChecking
+            Import-Module (Join-Path $RootDir 'modules/RegistryTweaker.psm1') -Force -DisableNameChecking
+            Import-Module (Join-Path $RootDir 'modules/ServiceManager.psm1') -Force -DisableNameChecking
+            Import-Module (Join-Path $RootDir 'modules/EdgeRemover.psm1') -Force -DisableNameChecking
 
             $ts = (Get-Date).ToString('yyyyMMdd-HHmmss')
             $logDir = Join-Path $RootDir "logs/$ts"
             $backupDir = Join-Path $RootDir "backups/$ts"
             $logPaths = Initialize-Logger -LogDir $logDir
+            Set-LogSink -Queue $SyncState.LogQueue
+
             $SyncState.LogDir = $logDir
             $SyncState.ErrorsJsonlPath = $logPaths.ErrorsJsonlPath
             $SyncState.CrashReportPath = $logPaths.CrashReportPath
-
-            $enqueue = {
-                param($Msg, $Lvl)
-                $col = switch ($Lvl) { 'ERROR' { '#EF4444' } 'WARN' { '#F59E0B' } 'DRY-RUN' { '#38BDF8' } default { '#F0F6FC' } }
-                $SyncState.LogQueue.Enqueue([PSCustomObject]@{ Line = "[$Lvl] $Msg"; Color = $col })
-            }
 
             $plan = $WorkerArgs.Plan
             $mounted = $false
             $hadError = $false
             $controlSet = 'ControlSet001'
 
+            Write-Log -Level 'INFO' -Module 'GUI' -Message "Starting $(if ($plan.DryRun) { 'DRY-RUN' } else { 'LIVE' }) execution (Mode=$($plan.Mode), Preset=$($plan.Preset), EdgeRemoval=$($plan.RemoveEdge)). Logs: $logDir"
+
             try {
                 if ($plan.Mode -eq 'Offline') {
                     $SyncState.CurrentStep = 'Mounting offline WIM...'
-                    $SyncState.ProgressPercent = 15
-                    & $enqueue "Mounting WIM '$($plan.WimPath)'..." $(if ($plan.DryRun) { 'DRY-RUN' } else { 'INFO' })
+                    $SyncState.ProgressPercent = 10
                     Mount-OfflineWindowsImage -WimPath $plan.WimPath -ImageIndex $plan.ImageIndex -MountPath $plan.MountPath -DryRun:$plan.DryRun
                     $mounted = $true
                     if (-not $plan.DryRun) { $controlSet = Get-OfflineControlSet }
                 }
+                elseif ($plan.CreateRestorePoint) {
+                    $SyncState.CurrentStep = 'Creating System Restore Point...'
+                    $SyncState.ProgressPercent = 15
+                    if ($plan.DryRun) {
+                        Write-Log -Level 'DRY-RUN' -Module 'GUI' -Target 'Checkpoint-Computer' -Message "Would create System Restore Point 'Windows11-debre'."
+                    }
+                    else {
+                        try {
+                            Checkpoint-Computer -Description 'Windows11-debre' -RestorePointType 'MODIFY_SETTINGS' -ErrorAction Stop
+                            Write-Log -Level 'INFO' -Module 'GUI' -Target 'Checkpoint-Computer' -Message "Created System Restore Point 'Windows11-debre'."
+                        }
+                        catch {
+                            Write-Log -Level 'WARN' -Module 'GUI' -Target 'Checkpoint-Computer' -Message "Could not create Restore Point: $($_.Exception.Message)"
+                        }
+                    }
+                }
 
-                $SyncState.CurrentStep = 'Removing Appx packages...'
+                $SyncState.CurrentStep = "Processing $($plan.Apps.Count) Appx package(s)..."
                 $SyncState.ProgressPercent = 35
                 Remove-DebloatApps -Apps $plan.Apps -Mode $plan.Mode -MountPath $plan.MountPath -DryRun:$plan.DryRun
-                & $enqueue "Processed $($plan.Apps.Count) Appx package(s)." $(if ($plan.DryRun) { 'DRY-RUN' } else { 'INFO' })
 
-                $SyncState.CurrentStep = 'Applying registry tweaks...'
+                $SyncState.CurrentStep = "Applying $($plan.Tweaks.Count) registry tweak(s)..."
                 $SyncState.ProgressPercent = 60
                 Invoke-RegistryTweaks -Tweaks $plan.Tweaks -BackupDir $backupDir -Mode $plan.Mode -ControlSet $controlSet -DryRun:$plan.DryRun
-                & $enqueue "Processed $($plan.Tweaks.Count) registry tweak(s)." $(if ($plan.DryRun) { 'DRY-RUN' } else { 'INFO' })
 
-                $SyncState.CurrentStep = 'Configuring services...'
+                $SyncState.CurrentStep = "Configuring $($plan.Services.Count) service(s)..."
                 $SyncState.ProgressPercent = 80
                 Set-DebloatServices -Services $plan.Services -BackupDir $backupDir -Mode $plan.Mode -ControlSet $controlSet -DryRun:$plan.DryRun
-                & $enqueue "Processed $($plan.Services.Count) service(s)." $(if ($plan.DryRun) { 'DRY-RUN' } else { 'INFO' })
 
                 if ($plan.RemoveEdge) {
                     $SyncState.CurrentStep = 'Removing Microsoft Edge...'
                     $SyncState.ProgressPercent = 90
                     Remove-MicrosoftEdge -Mode $plan.Mode -MountPath $plan.MountPath -DryRun:$plan.DryRun
-                    & $enqueue 'Edge removal step completed.' $(if ($plan.DryRun) { 'DRY-RUN' } else { 'INFO' })
                 }
 
                 $SyncState.ProgressPercent = 100
-                $SyncState.CurrentStep = 'Completed'
-                & $enqueue 'Execution finished.' 'INFO'
+                $SyncState.CurrentStep = "Completed ($(if ($plan.DryRun) { 'Dry-Run' } else { 'Live' }))"
+                Write-Log -Level 'INFO' -Module 'GUI' -Message "Execution finished. Log saved to: $($logPaths.LogFilePath)"
             }
             catch {
                 $hadError = $true
-                Write-Log -Level 'ERROR' -Module 'GuiWorker' -Message $_.Exception.Message -ErrorRecord $_
-                Write-CrashReport -ErrorRecord $_ -Mode $plan.Mode -Preset $plan.Preset | Out-Null
-                & $enqueue $_.Exception.Message 'ERROR'
+                Write-Log -Level 'ERROR' -Module 'GUI' -Message $_.Exception.Message -ErrorRecord $_
+                $cp = Write-CrashReport -ErrorRecord $_ -Mode $plan.Mode -Preset $plan.Preset
+                $SyncState.CrashReportPath = $cp
             }
             finally {
                 if ($mounted) {
@@ -584,15 +684,48 @@ function Show-DebloatGui {
     $ctrl['BtnPreviewDryRun'].Add_Click({ & $runPlan $true })
     $ctrl['BtnApplyChanges'].Add_Click({ & $runPlan $false })
     $ctrl['BtnScanSystem'].Add_Click({
+        $tweaksCopy = @($vm.Tweaks | ForEach-Object { $_.Raw })
+        $svcsCopy = @($vm.Services | ForEach-Object { $_.Raw })
         & $startWorker {
-            $SyncState.CurrentStep = 'Scanning system...'
-            $SyncState.ProgressPercent = 50
-            $SyncState.LogQueue.Enqueue([PSCustomObject]@{ Line = '[INFO] System scan completed.'; Color = '#38BDF8' })
+            Import-Module (Join-Path $RootDir 'modules/Logger.psm1') -Force -DisableNameChecking
+            Set-LogSink -Queue $SyncState.LogQueue
+            $SyncState.CurrentStep = 'Scanning installed Appx packages...'
+            $SyncState.ProgressPercent = 25
+            $installed = @(Get-AppxPackage -AllUsers -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name)
+            Write-Log -Level 'INFO' -Module 'Scanner' -Message "Found $($installed.Count) total AllUsers Appx packages."
+
+            $SyncState.CurrentStep = 'Scanning registry policies...'
+            $SyncState.ProgressPercent = 60
+            $appliedTweaks = @()
+            foreach ($t in $WorkerArgs.Tweaks) {
+                $psPath = "$($t.hive):\$($t.subkey)"
+                if (Test-Path -Path $psPath) {
+                    $val = (Get-ItemProperty -Path $psPath -Name $t.name -ErrorAction SilentlyContinue).($t.name)
+                    if ($null -ne $val -and "$val" -eq "$($t.value)") { $appliedTweaks += $t.id }
+                }
+            }
+
+            $SyncState.CurrentStep = 'Scanning services & Edge status...'
+            $SyncState.ProgressPercent = 85
+            $svcMap = @{}
+            foreach ($s in $WorkerArgs.Services) {
+                $svc = Get-Service -Name $s.name -ErrorAction SilentlyContinue
+                $svcMap[$s.name] = if ($svc) { $svc.StartType.ToString() } else { 'Not Found' }
+            }
+
+            $pf86 = if (${env:ProgramFiles(x86)}) { ${env:ProgramFiles(x86)} } else { 'C:\Program Files (x86)' }
+            $edgePresent = Test-Path -Path "$pf86\Microsoft\Edge\Application\msedge.exe"
+            Write-Log -Level 'INFO' -Module 'Scanner' -Message "Scan complete: $($appliedTweaks.Count) tweak(s) already applied, Edge browser exe present = $edgePresent."
+
+            $SyncState.ScanResults = @{
+                InstalledAppx = $installed
+                AppliedTweaks = $appliedTweaks
+                Services      = $svcMap
+            }
             $SyncState.ProgressPercent = 100
             $SyncState.CurrentStep = 'Scan complete'
-            $SyncState.ScanCompleted = $true
             $SyncState.IsRunning = $false
-        } @{}
+        } @{ Tweaks = $tweaksCopy; Services = $svcsCopy }
     })
 
     $ctrl['BtnRevertSelectedTweak'].Add_Click({
