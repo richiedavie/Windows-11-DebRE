@@ -397,7 +397,7 @@ function Show-DebloatGui {
     & $refreshSnapshots
 
     $consoleLogs.Add([PSCustomObject]@{
-        Line  = "[INFO] GUI initialized (Win11 Build $osVer). Dry-Run Mode is ON by default — uncheck 'Dry-Run Mode' at top-right (or confirm when clicking Apply) to execute real system changes."
+        Line  = "[INFO] GUI initialized (Win11 Build $osVer). Dry-Run Mode is ON by default - uncheck 'Dry-Run Mode' at top-right (or confirm when clicking Apply) to execute real system changes."
         Color = '#38BDF8'
     })
 
