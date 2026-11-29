@@ -36,11 +36,77 @@
     {
       "id": "disable-copilot",
       "category": "AI",
-      "risk": "Moderate",
-      "description": "Disable Windows Copilot",
+      "risk": "Safe",
+      "description": "Disable Windows Copilot (HKCU)",
       "hive": "HKCU",
       "subkey": "Software\\Policies\\Microsoft\\Windows\\WindowsCopilot",
       "name": "TurnOffWindowsCopilot",
+      "type": "DWord",
+      "value": 1
+    },
+    {
+      "id": "disable-copilot-hklm",
+      "category": "AI",
+      "risk": "Safe",
+      "description": "Disable Windows Copilot (HKLM)",
+      "hive": "HKLM",
+      "subkey": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsCopilot",
+      "name": "TurnOffWindowsCopilot",
+      "type": "DWord",
+      "value": 1
+    },
+    {
+      "id": "disable-ai-data-analysis",
+      "category": "AI",
+      "risk": "Safe",
+      "description": "Disable Windows AI Data Analysis",
+      "hive": "HKLM",
+      "subkey": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI",
+      "name": "DisableAIDataAnalysis",
+      "type": "DWord",
+      "value": 1
+    },
+    {
+      "id": "remove-copilot-app-hklm",
+      "category": "AI",
+      "risk": "Safe",
+      "description": "Remove Microsoft Copilot App Policy (HKLM)",
+      "hive": "HKLM",
+      "subkey": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI",
+      "name": "RemoveMicrosoftCopilotApp",
+      "type": "DWord",
+      "value": 1
+    },
+    {
+      "id": "remove-copilot-app-hkcu",
+      "category": "AI",
+      "risk": "Safe",
+      "description": "Remove Microsoft Copilot App Policy (HKCU)",
+      "hive": "HKCU",
+      "subkey": "Software\\Policies\\Microsoft\\Windows\\WindowsAI",
+      "name": "RemoveMicrosoftCopilotApp",
+      "type": "DWord",
+      "value": 1
+    },
+    {
+      "id": "hide-copilot-button",
+      "category": "AI",
+      "risk": "Safe",
+      "description": "Hide Copilot Taskbar Button",
+      "hive": "HKCU",
+      "subkey": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+      "name": "ShowCopilotButton",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "id": "block-copilot-store-reinstall",
+      "category": "AI",
+      "risk": "Safe",
+      "description": "Prevent Windows Update / Store from reinstalling Microsoft.Copilot",
+      "hive": "HKLM",
+      "subkey": "SOFTWARE\\Policies\\Microsoft\\Windows\\Appx\\RemoveDefaultMicrosoftStorePackages\\Microsoft.Copilot_8wekyb3d8bbwe",
+      "name": "RemovedPackage",
       "type": "DWord",
       "value": 1
     },
@@ -52,6 +118,50 @@
       "hive": "HKLM",
       "subkey": "SOFTWARE\\Policies\\Microsoft\\Dsh",
       "name": "AllowNewsAndInterests",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "id": "edgeupdate-no-chromium",
+      "category": "Browser",
+      "risk": "Moderate",
+      "description": "Prevent EdgeUpdate from updating to Chromium Edge",
+      "hive": "HKLM",
+      "subkey": "SOFTWARE\\Microsoft\\EdgeUpdate",
+      "name": "DoNotUpdateToEdgeWithChromium",
+      "type": "DWord",
+      "value": 1
+    },
+    {
+      "id": "edgeupdate-install-default",
+      "category": "Browser",
+      "risk": "Moderate",
+      "description": "Disable default Edge installation via EdgeUpdate Policy",
+      "hive": "HKLM",
+      "subkey": "SOFTWARE\\Policies\\Microsoft\\EdgeUpdate",
+      "name": "InstallDefault",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "id": "edgeupdate-update-default",
+      "category": "Browser",
+      "risk": "Moderate",
+      "description": "Disable default Edge updates via EdgeUpdate Policy",
+      "hive": "HKLM",
+      "subkey": "SOFTWARE\\Policies\\Microsoft\\EdgeUpdate",
+      "name": "UpdateDefault",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "id": "edgeupdate-block-stable-guid",
+      "category": "Browser",
+      "risk": "Moderate",
+      "description": "Block Edge Stable GUID installation via EdgeUpdate Policy",
+      "hive": "HKLM",
+      "subkey": "SOFTWARE\\Policies\\Microsoft\\EdgeUpdate",
+      "name": "Install{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}",
       "type": "DWord",
       "value": 0
     }

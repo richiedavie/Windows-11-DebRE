@@ -101,6 +101,18 @@
       "category": "Media",
       "risk": "Safe",
       "description": "Clipchamp Video Editor"
+    },
+    {
+      "name": "*Copilot*",
+      "category": "AI",
+      "risk": "Safe",
+      "description": "Microsoft Copilot App"
+    },
+    {
+      "name": "Microsoft.Windows.Ai.Copilot.Provider*",
+      "category": "AI",
+      "risk": "Safe",
+      "description": "Microsoft Copilot AI Provider"
     }
   ]
 }

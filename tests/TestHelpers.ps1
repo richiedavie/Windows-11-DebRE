@@ -11,7 +11,8 @@ if ($IsLinux -or $IsMacOS) {
         'Stop-Service',
         'Start-Service',
         'Checkpoint-Computer',
-        'reg.exe'
+        'reg.exe',
+        'taskkill.exe'
     )
 
     foreach ($cmd in $windowsCommands) {

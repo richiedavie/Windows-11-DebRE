@@ -18,7 +18,9 @@ param(
 
     [switch]$SkipApps,
     [switch]$SkipTweaks,
-    [switch]$SkipServices
+    [switch]$SkipServices,
+    [switch]$RemoveEdge,
+    [switch]$SkipEdge
 )
 
 $ErrorActionPreference = 'Stop'
@@ -30,6 +32,7 @@ Import-Module (Join-Path $rootDir 'modules/OfflineImage.psm1') -Force
 Import-Module (Join-Path $rootDir 'modules/AppRemover.psm1') -Force
 Import-Module (Join-Path $rootDir 'modules/RegistryTweaker.psm1') -Force
 Import-Module (Join-Path $rootDir 'modules/ServiceManager.psm1') -Force
+Import-Module (Join-Path $rootDir 'modules/EdgeRemover.psm1') -Force
 
 $timestamp = (Get-Date).ToString('yyyyMMdd-HHmmss')
 $backupDir = Join-Path $rootDir "backups/$timestamp"
@@ -99,6 +102,10 @@ try {
     if (-not $SkipServices) {
         $services = Select-ByPreset -Items (Get-ServiceConfig -Path (Join-Path $rootDir 'config/services.json')) -Preset $Preset
         Set-DebloatServices -Services $services -BackupDir $backupDir -Mode $Mode -ControlSet $controlSet -DryRun:$DryRun
+    }
+
+    if ((-not $SkipEdge) -and ($RemoveEdge -or $Preset -in @('Aggressive', 'All'))) {
+        Remove-MicrosoftEdge -Mode $Mode -MountPath $MountPath -DryRun:$DryRun
     }
 
     Write-DebloatLog -Level 'INFO' -Message "Debloat run completed successfully (Preset: $Preset)."
