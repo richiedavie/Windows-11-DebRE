@@ -170,6 +170,7 @@ function New-DebloatViewModel {
         RemoveEdge         = ($Preset -eq 'Aggressive')
         RemoveOneDrive     = ($Preset -eq 'Aggressive')
         DisableWindowsUpdate = $false
+        KeepStoreWorking     = $true
         WimPath            = ''
         ImageIndex         = 1
         MountPath          = 'C:\Mount\Win11'
@@ -276,6 +277,7 @@ function Build-ExecutionPlan {
         RemoveEdge         = [bool]$ViewModel.RemoveEdge
         RemoveOneDrive     = [bool]$ViewModel.RemoveOneDrive
         DisableWindowsUpdate = [bool]$ViewModel.DisableWindowsUpdate
+        KeepStoreWorking     = [bool]$ViewModel.KeepStoreWorking
         WimPath            = $ViewModel.WimPath
         ImageIndex         = [int]$ViewModel.ImageIndex
         MountPath          = $ViewModel.MountPath
@@ -436,7 +438,7 @@ function Show-DebloatGui {
         'CardBloatCount', 'CardEdgeCopilotStatus', 'CardTelemetryServices', 'CardLastBackup',
         'TxtSearchApps', 'CmbRiskApps', 'ListApps',
         'TxtSearchTweaks', 'CmbRiskTweaks', 'ListTweaks',
-        'ChkCopilotLockout', 'ChkRemoveEdge', 'ChkRemoveOneDrive', 'ChkDisableWindowsUpdate', 'BtnReenableWindowsUpdate',
+        'ChkCopilotLockout', 'ChkRemoveEdge', 'ChkRemoveOneDrive', 'ChkDisableWindowsUpdate', 'ChkKeepStoreWorking', 'BtnReenableWindowsUpdate',
         'TxtSearchServices', 'ListServices',
         'TxtSearchTasks', 'CmbRiskTasks', 'ListTasks',
         'ListEssentials', 'BtnInstallEssentials',
@@ -592,6 +594,7 @@ function Show-DebloatGui {
     $ctrl['ChkRemoveEdge'].Add_Click({ $vm.RemoveEdge = [bool]$ctrl['ChkRemoveEdge'].IsChecked; & $refreshLists })
     $ctrl['ChkRemoveOneDrive'].Add_Click({ $vm.RemoveOneDrive = [bool]$ctrl['ChkRemoveOneDrive'].IsChecked; & $refreshLists })
     $ctrl['ChkDisableWindowsUpdate'].Add_Click({ $vm.DisableWindowsUpdate = [bool]$ctrl['ChkDisableWindowsUpdate'].IsChecked; & $refreshLists })
+    $ctrl['ChkKeepStoreWorking'].Add_Click({ $vm.KeepStoreWorking = [bool]$ctrl['ChkKeepStoreWorking'].IsChecked; & $refreshLists })
     $ctrl['ChkCopilotLockout'].Add_Click({ $vm.CopilotLockout = [bool]$ctrl['ChkCopilotLockout'].IsChecked; & $refreshLists })
 
     # Search & Risk filter events
@@ -713,6 +716,7 @@ function Show-DebloatGui {
         $vm.RemoveEdge = [bool]$ctrl['ChkRemoveEdge'].IsChecked
         $vm.RemoveOneDrive = [bool]$ctrl['ChkRemoveOneDrive'].IsChecked
         $vm.DisableWindowsUpdate = [bool]$ctrl['ChkDisableWindowsUpdate'].IsChecked
+        $vm.KeepStoreWorking = [bool]$ctrl['ChkKeepStoreWorking'].IsChecked
         $vm.Mode = if ($ctrl['ChkOfflineMode'].IsChecked) { 'Offline' } else { 'Live' }
         $vm.WimPath = $ctrl['TxtWimPath'].Text
         $vm.ImageIndex = [int]($ctrl['TxtImageIndex'].Text)
@@ -840,7 +844,7 @@ function Show-DebloatGui {
                 if ($plan.DisableWindowsUpdate) {
                     $SyncState.CurrentStep = 'Disabling Windows Update & FoD...'
                     $SyncState.ProgressPercent = 98
-                    Disable-WindowsUpdate -Mode $plan.Mode -ControlSet $controlSet -DryRun:$plan.DryRun
+                    Disable-WindowsUpdate -Mode $plan.Mode -ControlSet $controlSet -BackupDir $backupDir -KeepStoreWorking:$plan.KeepStoreWorking -DryRun:$plan.DryRun
                 }
 
                 if ($plan.Mode -eq 'Live' -and -not $plan.DryRun) {
@@ -936,6 +940,7 @@ function Show-DebloatGui {
             Restore-RegistryTweak -BackupDir $snap.Path
             if ($snap.HasServiceBackup) { Restore-ServiceState -BackupDir $snap.Path -Mode 'Live' }
             if ($snap.HasTaskBackup) { Restore-TaskState -BackupDir $snap.Path }
+            if (Test-Path -Path (Join-Path $snap.Path 'update-blocker.json') -PathType Leaf) { Restore-WindowsUpdate -Mode 'Live' -BackupDir $snap.Path }
             $consoleLogs.Add([PSCustomObject]@{ Line = "[INFO] Full session rollback completed from $($snap.Timestamp)."; Color = '#10B981' })
         }
     })

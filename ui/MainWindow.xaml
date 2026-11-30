@@ -427,7 +427,8 @@
                                     <CheckBox x:Name="ChkDisableWindowsUpdate" Content="Permanently Disable Windows Update &amp; Feature Installs (Opt-In)" IsChecked="False" Style="{StaticResource DarkCheckBox}" FontWeight="SemiBold" Foreground="#FCA5A5" />
                                     <Button x:Name="BtnReenableWindowsUpdate" Content="Re-Enable Updates" Style="{StaticResource DarkButton}" HorizontalAlignment="Right" Padding="10,4" FontSize="12" />
                                 </Grid>
-                                <TextBlock Text="Stops &amp; disables wuauserv, UsoSvc, WaaSMedicSvc, DoSvc, disables WindowsUpdate/UpdateOrchestrator/WaaSMedic scheduled tasks, and enforces NoAutoUpdate &amp; DoNotConnectToWindowsUpdateInternetLocations." Foreground="#8B949E" FontSize="12" Margin="24,6,0,0" TextWrapping="Wrap" />
+                                <CheckBox x:Name="ChkKeepStoreWorking" Content="Allow manual Microsoft Store &amp; Xbox downloads (uses DODownloadMode=99 instead of blocking DoSvc)" IsChecked="True" Style="{StaticResource DarkCheckBox}" Foreground="#A7F3D0" Margin="24,8,0,0" />
+                                <TextBlock Text="Stops &amp; disables wuauserv, UsoSvc, WaaSMedicSvc (plus DoSvc if Store option is unchecked), clears sc.exe failure recovery, disables WU tasks, and snapshots pre-change states." Foreground="#8B949E" FontSize="12" Margin="24,6,0,0" TextWrapping="Wrap" />
                             </StackPanel>
                         </Border>
                     </StackPanel>

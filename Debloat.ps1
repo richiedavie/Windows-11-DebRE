@@ -29,6 +29,7 @@ param(
     [switch]$RemoveOneDrive,
     [switch]$SkipOneDrive,
     [switch]$DisableWindowsUpdate,
+    [switch]$KeepStoreWorking = $true,
     [switch]$EnableWindowsUpdate,
     [switch]$GUI,
     [switch]$NoElevate
@@ -97,7 +98,7 @@ trap {
 
 try {
     if ($EnableWindowsUpdate) {
-        Restore-WindowsUpdate -Mode $Mode -ControlSet $controlSet -DryRun:$DryRun
+        Restore-WindowsUpdate -Mode $Mode -ControlSet $controlSet -BackupDir $Rollback -DryRun:$DryRun
     }
     elseif ($Rollback) {
         Write-Log -Level 'INFO' -Module 'Debloat' -Target $Rollback -Message "Starting rollback from '$Rollback' (Mode: $Mode)..."
@@ -109,6 +110,9 @@ try {
         }
         if (-not $SkipTasks -and -not $TweakId) {
             Restore-TaskState -BackupDir $Rollback -DryRun:$DryRun
+        }
+        if (-not $TweakId -and (Test-Path -Path (Join-Path $Rollback 'update-blocker.json') -PathType Leaf)) {
+            Restore-WindowsUpdate -Mode $Mode -ControlSet $controlSet -BackupDir $Rollback -DryRun:$DryRun
         }
         Write-Log -Level 'INFO' -Module 'Debloat' -Target $Rollback -Message 'Rollback complete.'
     }
@@ -169,7 +173,7 @@ try {
             }
 
             if ($DisableWindowsUpdate) {
-                Disable-WindowsUpdate -Mode $Mode -ControlSet $controlSet -DryRun:$DryRun
+                Disable-WindowsUpdate -Mode $Mode -ControlSet $controlSet -BackupDir $backupDir -KeepStoreWorking:$KeepStoreWorking -DryRun:$DryRun
             }
         }
 

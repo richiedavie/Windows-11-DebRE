@@ -839,8 +839,8 @@
     {
       "id": "upd-pin-target-release-enable",
       "category": "Updates",
-      "risk": "Aggressive",
-      "description": "Pin Windows Update Target Release Version (Security Updates Only on 25H2)",
+      "risk": "Safe",
+      "description": "Lock Windows Version to 25H2 (Block 26H2 Upgrade while Keeping Security Updates)",
       "hive": "HKLM",
       "subkey": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate",
       "name": "TargetReleaseVersion",
@@ -850,8 +850,8 @@
     {
       "id": "upd-pin-target-release-25h2",
       "category": "Updates",
-      "risk": "Aggressive",
-      "description": "Set Pinned Target Release Version Info to 25H2",
+      "risk": "Safe",
+      "description": "Set Pinned Target Release Version Info to 25H2 (Block 26H2 Upgrade)",
       "hive": "HKLM",
       "subkey": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate",
       "name": "TargetReleaseVersionInfo",
